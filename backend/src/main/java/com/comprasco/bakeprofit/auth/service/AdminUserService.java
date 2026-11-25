@@ -1,0 +1,93 @@
+package com.comprasco.bakeprofit.auth.service;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.comprasco.bakeprofit.auth.entity.Role;
+import com.comprasco.bakeprofit.auth.entity.User;
+import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
+import com.comprasco.bakeprofit.auth.exception.UserNotFoundException;
+import com.comprasco.bakeprofit.auth.repository.UserRepository;
+
+/**
+ * Gestión de cuentas de consumidores por un administrador (HU-44, RF40 y RF47).
+ * <p>
+ * Decisión 2: «desactivar» y «bloquear» son una sola acción ({@code active = false}).
+ * El bloqueo temporal por intentos fallidos es otro mecanismo, automático, y no se mezcla aquí.
+ */
+@Service
+public class AdminUserService {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminUserService.class);
+
+    private final UserRepository userRepository;
+
+    public AdminUserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    /**
+     * Desactiva la cuenta de un consumidor. Su token deja de servir en la siguiente petición,
+     * porque {@code JwtAuthFilter} revisa {@code active} en cada una. Si ya estaba inactiva no hace nada.
+     *
+     * @param targetId id de la cuenta a desactivar
+     * @param adminId  id del administrador (viene del token, nunca del cuerpo)
+     * @throws ForbiddenActionException si el administrador intenta desactivarse a sí mismo o la cuenta no es de un consumidor (403)
+     * @throws UserNotFoundException    si la cuenta no existe o fue eliminada (404)
+     */
+    @Transactional
+    public void deactivate(Long targetId, Long adminId) {
+        if (targetId.equals(adminId)) {
+            throw new ForbiddenActionException("No puedes desactivar tu propia cuenta.");
+        }
+
+        User user = findConsumer(targetId);
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            return;
+        }
+
+        user.setActive(false);
+        userRepository.save(user);
+        // Decisión 5: aquí se registrará en admin_audit_log (RN-23)
+        log.info("Cuenta {} desactivada por el administrador {}", targetId, adminId);
+    }
+
+    /**
+     * Reactiva la cuenta de un consumidor y limpia el bloqueo temporal por intentos fallidos,
+     * para que pueda iniciar sesión de inmediato.
+     *
+     * @param targetId id de la cuenta a activar
+     * @param adminId  id del administrador (viene del token, nunca del cuerpo)
+     * @throws ForbiddenActionException si la cuenta no es de un consumidor (403)
+     * @throws UserNotFoundException    si la cuenta no existe o fue eliminada (404)
+     */
+    @Transactional
+    public void activate(Long targetId, Long adminId) {
+        User user = findConsumer(targetId);
+
+        user.setActive(true);
+        user.setFailedAttempts(0);
+        user.setLockTime(null);
+        userRepository.save(user);
+        // Decisión 5: aquí se registrará en admin_audit_log (RN-23)
+        log.info("Cuenta {} activada por el administrador {}", targetId, adminId);
+    }
+
+    /**
+     * Busca una cuenta gestionable: existe, no fue eliminada y es de un consumidor.
+     * Una cuenta eliminada se trata como inexistente; así nunca se reactiva una anonimizada
+     * (la base también lo impide con {@code chk_users_deleted_inactive}).
+     */
+    private User findConsumer(Long targetId) {
+        User user = userRepository.findById(targetId)
+                .filter(found -> found.getDeletedAt() == null)
+                .orElseThrow(() -> new UserNotFoundException("Usuario no encontrado con id: " + targetId));
+
+        if (user.getRole() != Role.USER) {
+            throw new ForbiddenActionException("Solo se pueden gestionar cuentas de consumidores.");
+        }
+        return user;
+    }
+}
