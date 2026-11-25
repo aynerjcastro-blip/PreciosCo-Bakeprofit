@@ -73,4 +73,14 @@ public class User {
     @Column(name = "ai_queries_reset_at", nullable = false)
     private OffsetDateTime aiQueriesResetAt;
 
+        /** Fecha en que un administrador eliminó (anonimizó) la cuenta; null mientras la cuenta existe (DP-54, opción B). */
+    @Column(name = "deleted_at")
+    private OffsetDateTime deletedAt;
+
+    /** Id del administrador que eliminó la cuenta. */
+    @Column(name = "deleted_by")
+    private Long deletedBy;
+
+
+
 }
