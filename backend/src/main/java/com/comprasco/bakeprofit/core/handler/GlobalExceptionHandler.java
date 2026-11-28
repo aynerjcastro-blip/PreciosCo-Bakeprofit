@@ -690,6 +690,7 @@ public class GlobalExceptionHandler {
                                 .timestamp(LocalDateTime.now())
                                 .status(HttpStatus.TOO_MANY_REQUESTS.value())
                                 .error("Too Many Requests")
+                                .code("AI_QUOTA_EXCEEDED")
                                 .message(ex.getMessage())
                                 .path(request.getRequestURI())
                                 .build();

@@ -215,6 +215,7 @@ class OrderWebhookIntegrationTest {
             mvc.perform(post(checkout).header("X-Forwarded-For", rateLimitIp)).andExpect(status().isUnauthorized());
         }
         assertError(mvc.perform(post(checkout).header("X-Forwarded-For", rateLimitIp))
+            .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
             .andExpect(result -> assertThat(result.getResponse().getHeader("Retry-After")).isNotBlank()), 429, checkout);
     }
 
@@ -225,7 +226,11 @@ class OrderWebhookIntegrationTest {
             .andExpect(jsonPath("$.path").value(path))
             .andReturn().getResponse();
         var fields = objectMapper.readTree(response.getContentAsByteArray()).propertyNames();
-        assertThat(fields).containsExactlyInAnyOrder("timestamp", "status", "error", "message", "path");
+        Set<String> expectedFields = new java.util.HashSet<>(Set.of("timestamp", "status", "error", "message", "path"));
+        if (code == 429) {
+            expectedFields.add("code");
+        }
+        assertThat(fields).containsExactlyInAnyOrderElementsOf(expectedFields);
     }
 
     @Test

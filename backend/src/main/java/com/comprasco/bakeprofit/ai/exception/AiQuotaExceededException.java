@@ -6,7 +6,7 @@ package com.comprasco.bakeprofit.ai.exception;
 public class AiQuotaExceededException extends RuntimeException {
 
     public AiQuotaExceededException(int used, int limit) {
-        super("Has alcanzado el límite de %d consultas de IA este mes (usadas: %d)"
+        super("Has alcanzado el límite de %d consultas de IA este mes (usadas: %d). Puedes pasar a Premium para continuar."
                 .formatted(limit, used));
     }
 }

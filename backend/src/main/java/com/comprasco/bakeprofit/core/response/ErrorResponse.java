@@ -2,6 +2,7 @@ package com.comprasco.bakeprofit.core.response;
 
 import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,7 +23,11 @@ public class ErrorResponse {
     private String message;
     private String path;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String code;
+
     public static ErrorResponse of(HttpStatus status, String message, String path) {
-        return new ErrorResponse(LocalDateTime.now(), status.value(), status.getReasonPhrase(), message, path);
+        return ErrorResponse.builder().timestamp(LocalDateTime.now()).status(status.value())
+                .error(status.getReasonPhrase()).message(message).path(path).build();
     }
 }
