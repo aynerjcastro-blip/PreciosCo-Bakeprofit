@@ -1,26 +1,34 @@
 package com.comprasco.bakeprofit.auth.controllers;
 
+import java.net.URI;
+
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.comprasco.bakeprofit.auth.dto.AdminCreateUserRequest;
+import com.comprasco.bakeprofit.auth.dto.AdminUserCreatedResponse;
 import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
 import com.comprasco.bakeprofit.auth.dto.AdminUserSearchCriteria;
 import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.security.CurrentUser;
+import com.comprasco.bakeprofit.auth.service.AdminUserCreationService;
 import com.comprasco.bakeprofit.auth.service.AdminUserService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 
 /**
  * Gestión de cuentas de clientes por el administrador (HU-44, SCRUM-377).
@@ -35,9 +43,12 @@ public class AdminUserController {
     static final String DEFAULT_PAGE_SIZE = "20";
 
     private final AdminUserService adminUserService;
+    private final AdminUserCreationService adminUserCreationService;
 
-    public AdminUserController(AdminUserService adminUserService) {
+    public AdminUserController(AdminUserService adminUserService,
+            AdminUserCreationService adminUserCreationService) {
         this.adminUserService = adminUserService;
+        this.adminUserCreationService = adminUserCreationService;
     }
 
     @Operation(summary = "Listar y filtrar clientes",
@@ -73,6 +84,24 @@ public class AdminUserController {
             @Parameter(description = "Id de la cuenta de cliente")
             @PathVariable Long id) {
         return ResponseEntity.ok(adminUserService.findById(id));
+    }
+
+    @Operation(summary = "Crear cuenta de cliente",
+            description = "Crea un cliente activo (rol USER) con una contraseña aleatoria que nadie ve y le envía un enlace "
+                    + "para elegir la suya. Si el correo no pudo enviarse, la cuenta se crea igual y emailSent es false")
+    @ApiResponse(responseCode = "201", description = "Cuenta creada")
+    @ApiResponse(responseCode = "400", description = "Nombre o email inválidos")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador")
+    @ApiResponse(responseCode = "409", description = "Ya existe una cuenta con ese email")
+    @PostMapping
+    public ResponseEntity<AdminUserCreatedResponse> create(
+            @Valid @RequestBody AdminCreateUserRequest request,
+            @CurrentUser User admin) {
+        AdminUserCreatedResponse created = adminUserCreationService.create(request, admin.getId());
+        return ResponseEntity
+                .created(URI.create("/api/admin/users/" + created.user().id()))
+                .body(created);
     }
 
     @Operation(summary = "Desactivar cuenta de cliente",
