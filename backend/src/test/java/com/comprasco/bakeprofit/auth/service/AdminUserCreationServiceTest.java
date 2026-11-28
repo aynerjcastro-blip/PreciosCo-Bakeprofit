@@ -25,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.comprasco.bakeprofit.auth.dto.AdminCreateUserRequest;
 import com.comprasco.bakeprofit.auth.dto.AdminUserCreatedResponse;
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
 import com.comprasco.bakeprofit.auth.entity.AuthProvider;
 import com.comprasco.bakeprofit.auth.entity.PasswordResetToken;
 import com.comprasco.bakeprofit.auth.entity.Role;
@@ -49,13 +50,15 @@ class AdminUserCreationServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private EmailService emailService;
+    @Mock
+    private AdminAuditService auditService;
 
     private AdminUserCreationService service;
 
     @BeforeEach
     void setUp() {
         service = new AdminUserCreationService(
-                userRepository, tokenRepository, passwordEncoder, emailService, FRONTEND_URL);
+                userRepository, tokenRepository, passwordEncoder, emailService, auditService, FRONTEND_URL);
     }
 
     private AdminCreateUserRequest request() {
@@ -92,6 +95,7 @@ class AdminUserCreationServiceTest {
         assertThat(created.user().id()).isEqualTo(7L);
         assertThat(created.user().email()).isEqualTo("ana@correo.com");
         assertThat(created.emailSent()).isTrue();
+        verify(auditService).record(ADMIN_ID, 7L, AdminAction.CREATE, null);
     }
 
     @Test
@@ -121,6 +125,7 @@ class AdminUserCreationServiceTest {
         assertThat(created.emailSent()).isFalse();
         assertThat(created.user().id()).isEqualTo(7L);
         verify(tokenRepository).save(any(PasswordResetToken.class));
+        verify(auditService).record(ADMIN_ID, 7L, AdminAction.CREATE, null);
     }
 
     @Test
@@ -131,7 +136,7 @@ class AdminUserCreationServiceTest {
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
         verify(userRepository, never()).saveAndFlush(any());
-        verifyNoInteractions(tokenRepository, emailService);
+        verifyNoInteractions(tokenRepository, emailService, auditService);
     }
 
     @Test
@@ -144,13 +149,13 @@ class AdminUserCreationServiceTest {
         assertThatThrownBy(() -> service.create(request(), ADMIN_ID))
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
-        verifyNoInteractions(tokenRepository, emailService);
+        verifyNoInteractions(tokenRepository, emailService, auditService);
     }
 
     @Test
     void laUrlDelFrontendConBarraFinalNoDuplicaLaBarra() {
         service = new AdminUserCreationService(
-                userRepository, tokenRepository, passwordEncoder, emailService, FRONTEND_URL + "/");
+                userRepository, tokenRepository, passwordEncoder, emailService, auditService, FRONTEND_URL + "/");
         givenTheEmailIsFree();
 
         service.create(request(), ADMIN_ID);

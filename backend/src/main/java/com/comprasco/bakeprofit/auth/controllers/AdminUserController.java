@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.comprasco.bakeprofit.auth.dto.AdminAuditEntryResponse;
+import com.comprasco.bakeprofit.auth.service.AdminAuditService;
+
 import com.comprasco.bakeprofit.auth.dto.AdminCreateUserRequest;
 import com.comprasco.bakeprofit.auth.dto.AdminUserCreatedResponse;
 import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
@@ -42,13 +45,16 @@ public class AdminUserController {
 
     static final String DEFAULT_PAGE_SIZE = "20";
 
-    private final AdminUserService adminUserService;
+        private final AdminUserService adminUserService;
     private final AdminUserCreationService adminUserCreationService;
+    private final AdminAuditService adminAuditService;
 
     public AdminUserController(AdminUserService adminUserService,
-            AdminUserCreationService adminUserCreationService) {
+            AdminUserCreationService adminUserCreationService,
+            AdminAuditService adminAuditService) {
         this.adminUserService = adminUserService;
         this.adminUserCreationService = adminUserCreationService;
+        this.adminAuditService = adminAuditService;
     }
 
     @Operation(summary = "Listar y filtrar clientes",
@@ -74,16 +80,22 @@ public class AdminUserController {
         return ResponseEntity.ok(adminUserService.search(criteria, page, size));
     }
 
-    @Operation(summary = "Consultar cliente por ID")
-    @ApiResponse(responseCode = "200", description = "Datos del cliente")
+        @Operation(summary = "Consultar el historial de un cliente",
+            description = "Acciones de administradores sobre la cuenta, de la más reciente a la más antigua. "
+                    + "Incluye cuentas eliminadas")
+    @ApiResponse(responseCode = "200", description = "Página del historial")
     @ApiResponse(responseCode = "401", description = "Sin sesión")
     @ApiResponse(responseCode = "403", description = "No es administrador o la cuenta no es de un cliente")
-    @ApiResponse(responseCode = "404", description = "Id no existe o la cuenta fue eliminada")
-    @GetMapping("/{id}")
-    public ResponseEntity<AdminUserResponse> findById(
+    @ApiResponse(responseCode = "404", description = "Id no existe")
+    @GetMapping("/{id}/history")
+    public ResponseEntity<PagedModel<AdminAuditEntryResponse>> history(
             @Parameter(description = "Id de la cuenta de cliente")
-            @PathVariable Long id) {
-        return ResponseEntity.ok(adminUserService.findById(id));
+            @PathVariable Long id,
+            @Parameter(description = "Página (desde 0)")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Tamaño de página (máximo " + AdminAuditService.MAX_PAGE_SIZE + ")")
+            @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
+        return ResponseEntity.ok(adminAuditService.history(id, page, size));
     }
 
     @Operation(summary = "Crear cuenta de cliente",

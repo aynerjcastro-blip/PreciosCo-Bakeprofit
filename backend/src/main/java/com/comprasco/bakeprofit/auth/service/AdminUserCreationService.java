@@ -2,6 +2,7 @@ package com.comprasco.bakeprofit.auth.service;
 
 import java.util.UUID;
 
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,21 +38,24 @@ public class AdminUserCreationService {
 
     private static final String INVITATION_SUBJECT = "Tu cuenta en PreciosCo";
 
-    private final UserRepository userRepository;
+       private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final AdminAuditService auditService;
     private final String frontendUrl;
 
     public AdminUserCreationService(UserRepository userRepository,
             PasswordResetTokenRepository tokenRepository,
             PasswordEncoder passwordEncoder,
             EmailService emailService,
+            AdminAuditService auditService,
             @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.auditService = auditService;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
@@ -94,7 +98,7 @@ public class AdminUserCreationService {
 
         boolean emailSent = sendInvitation(saved, token);
 
-        // Decisión 5: aquí se registrará en admin_audit_log (RN-23)
+                auditService.record(adminId, saved.getId(), AdminAction.CREATE, null);
         log.info("Cuenta {} creada por el administrador {} (correo enviado: {})",
                 saved.getId(), adminId, emailSent);
 

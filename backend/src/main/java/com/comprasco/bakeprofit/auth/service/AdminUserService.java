@@ -10,6 +10,8 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
+
 import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
 import com.comprasco.bakeprofit.auth.dto.AdminUserSearchCriteria;
 import com.comprasco.bakeprofit.auth.entity.Role;
@@ -40,10 +42,12 @@ public class AdminUserService {
     private static final Sort NEWEST_FIRST = Sort.by(
             Sort.Order.desc("registrationDate"), Sort.Order.desc("id"));
 
-    private final UserRepository userRepository;
+       private final UserRepository userRepository;
+    private final AdminAuditService auditService;
 
-    public AdminUserService(UserRepository userRepository) {
+    public AdminUserService(UserRepository userRepository, AdminAuditService auditService) {
         this.userRepository = userRepository;
+        this.auditService = auditService;
     }
 
     /**
@@ -94,7 +98,7 @@ public class AdminUserService {
 
         user.setActive(false);
         userRepository.save(user);
-        // Decisión 5: aquí se registrará en admin_audit_log (RN-23)
+                auditService.record(adminId, targetId, AdminAction.DEACTIVATE, null);
         log.info("Cuenta {} desactivada por el administrador {}", targetId, adminId);
     }
 
@@ -107,15 +111,22 @@ public class AdminUserService {
      * @throws ForbiddenActionException si la cuenta no es de un consumidor (403)
      * @throws UserNotFoundException    si la cuenta no existe o fue eliminada (404)
      */
-    @Transactional
+        @Transactional
     public void activate(Long targetId, Long adminId) {
         User user = findConsumer(targetId);
+
+        boolean wasInactive = !Boolean.TRUE.equals(user.getActive());
+        boolean wasLocked = user.getLockTime() != null
+                || (user.getFailedAttempts() != null && user.getFailedAttempts() > 0);
+        if (!wasInactive && !wasLocked) {
+            return;
+        }
 
         user.setActive(true);
         user.setFailedAttempts(0);
         user.setLockTime(null);
         userRepository.save(user);
-        // Decisión 5: aquí se registrará en admin_audit_log (RN-23)
+        auditService.record(adminId, targetId, AdminAction.ACTIVATE, null);
         log.info("Cuenta {} activada por el administrador {}", targetId, adminId);
     }
 
