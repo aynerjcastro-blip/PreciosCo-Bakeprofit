@@ -1,0 +1,60 @@
+package com.comprasco.bakeprofit.integration;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+@Tag("integration")
+@EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_URL", matches = ".+")
+@SpringBootTest
+class PlanAccessIntegrationTest {
+
+    @Autowired private WebApplicationContext context;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void configureMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    @ParameterizedTest(name = "{0} {1} requiere sesión")
+    @CsvSource({
+        "POST, /api/ai/chat",
+        "POST, /api/ai/chat/stream",
+        "POST, /api/ai/supermercados/cotizar",
+        "POST, /api/ai/supermercados/receta",
+        "GET, /api/ai/quota",
+        "POST, /api/follows",
+        "GET, /api/follows",
+        "GET, /api/follows/product/1",
+        "PUT, /api/follows/1",
+        "DELETE, /api/follows/1",
+        "POST, /api/reviews",
+        "PUT, /api/reviews/1",
+        "DELETE, /api/reviews/1/comment",
+        "POST, /api/reviews/1/report"
+    })
+    void anonymousRequestReceivesStandardError(String method, String path) throws Exception {
+        mvc.perform(request(HttpMethod.valueOf(method), path))
+            .andExpect(status().isUnauthorized())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.status").value(401))
+            .andExpect(jsonPath("$.timestamp").isNotEmpty())
+            .andExpect(jsonPath("$.error").isNotEmpty())
+            .andExpect(jsonPath("$.message").isNotEmpty())
+            .andExpect(jsonPath("$.path").value(path));
+    }
+}
