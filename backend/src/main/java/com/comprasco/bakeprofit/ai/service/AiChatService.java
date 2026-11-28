@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.comprasco.bakeprofit.ai.client.GeminiClient;
@@ -39,8 +40,7 @@ import com.comprasco.bakeprofit.price.dto.CatalogOfferRow;
 @Service
 public class AiChatService {
 
-    /** Límite de caracteres para usuarios FREE en cotización (RF60). */
-    private static final int FREE_COTIZACION_CHAR_LIMIT = 200;
+    private final int freeMessageMaxChars;
 
     private final CatalogContextLoader catalogLoader;
     private final GeminiClient geminiClient;
@@ -52,7 +52,9 @@ public class AiChatService {
             GeminiClient geminiClient,
             AiQuotaService quotaService,
             RecipeExtractor recipeExtractor,
-            RecipeIngredientMatcher ingredientMatcher) {
+            RecipeIngredientMatcher ingredientMatcher,
+            @Value("${app.ai-quota.free-message-max-chars}") int freeMessageMaxChars) {
+        this.freeMessageMaxChars = freeMessageMaxChars;
         this.catalogLoader = catalogLoader;
         this.geminiClient = geminiClient;
         this.quotaService = quotaService;
@@ -96,31 +98,23 @@ public class AiChatService {
         if (request.section() == null || request.section().isBlank()) {
             throw new AiInvalidRequestException("La sección es obligatoria");
         }
+        List<AiMessage> messages = validatedMessages(request, user);
         String catalogText = catalogLoader.loadForSection(request.section());
         String systemPrompt = SectionPrompt.build(request.section(), catalogText);
-        return reserveQuery(systemPrompt, buildMessages(request), user);
+        return reserveQuery(systemPrompt, messages, user);
     }
 
     /**
      * Valida y prepara una cotización de lista de productos (HU-37,
      * SCRUM-324). Siempre usa la sección "supermercados".
      *
-     * @throws AiMessageTooLongException si un usuario FREE excede 200
-     *                                   caracteres en el mensaje o en algún turno
-     *                                   suyo del historial (RF60)
+     * @throws AiMessageTooLongException si el mensaje completo supera el límite del plan FREE (RF60)
      */
     public PreparedChat prepareCotizacion(AiChatRequest request, User user) {
-        if (user.getPlan() != Plan.PREMIUM) {
-            checkFreeLength(request.message());
-            if (request.history() != null) {
-                request.history().stream()
-                        .filter(t -> "user".equals(t.role()))
-                        .forEach(t -> checkFreeLength(t.content()));
-            }
-        }
+        List<AiMessage> messages = validatedMessages(request, user);
         String catalogText = catalogLoader.loadForSection("supermercados");
         String systemPrompt = SectionPrompt.buildCotizacion(catalogText);
-        return reserveQuery(systemPrompt, buildMessages(request), user);
+        return reserveQuery(systemPrompt, messages, user);
     }
 
     /**
@@ -140,10 +134,10 @@ public class AiChatService {
      * @throws AiInvalidRequestException si el mensaje no pide un plato
      */
     public PreparedChat prepareReceta(AiChatRequest request, User user) throws IOException, InterruptedException {
+        List<AiMessage> messages = validatedMessages(request, user);
         int used = quotaService.consumeRecipe(user); // primero: la extracción ya consume Gemini
         Runnable refund = () -> quotaService.refundRecipe(user);
         try {
-            List<AiMessage> messages = buildMessages(request);
             ExtractedRecipe recipe = recipeExtractor.extract(messages);
             if (!recipe.recipe()) {
                 throw new AiInvalidRequestException(
@@ -237,13 +231,7 @@ public class AiChatService {
                 dish, servings, ingredients, total);
     }
 
-    private static void checkFreeLength(String text) {
-        if (text != null && text.length() > FREE_COTIZACION_CHAR_LIMIT) {
-            throw new AiMessageTooLongException(text.length(), FREE_COTIZACION_CHAR_LIMIT);
-        }
-    }
-
-    private List<AiMessage> buildMessages(AiChatRequest request) {
+    private List<AiMessage> validatedMessages(AiChatRequest request, User user) {
         List<AiMessage> messages = new ArrayList<>();
 
         if (request.history() != null) {
@@ -255,6 +243,15 @@ public class AiChatService {
         }
 
         messages.add(AiMessage.of("user", request.message()));
+        if (user.getPlan() == Plan.FREE) {
+            StringBuilder text = new StringBuilder();
+            messages.forEach(message -> message.parts().forEach(text::append));
+            String complete = text.toString().strip();
+            int length = complete.codePointCount(0, complete.length());
+            if (length > freeMessageMaxChars) {
+                throw new AiMessageTooLongException(length, freeMessageMaxChars);
+            }
+        }
         return messages;
     }
 }

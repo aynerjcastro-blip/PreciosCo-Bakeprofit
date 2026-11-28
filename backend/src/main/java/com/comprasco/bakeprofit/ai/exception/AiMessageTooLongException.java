@@ -2,7 +2,7 @@ package com.comprasco.bakeprofit.ai.exception;
 
 /**
  * Se lanza cuando el mensaje del usuario FREE supera el límite de caracteres
- * permitido para la cotización (RF60).
+ * permitido para el mensaje completo (RF60).
  */
 public class AiMessageTooLongException extends RuntimeException {
 
