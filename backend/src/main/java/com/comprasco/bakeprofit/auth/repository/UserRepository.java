@@ -30,6 +30,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByRole(Role role);
 
+    @Query(value = "SELECT plan FROM users WHERE id = :userId FOR UPDATE", nativeQuery = true)
+    Optional<String> lockAndReadPlan(@Param("userId") Long userId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE u.id = :userId")
     Optional<User> findByIdForUpdate(@Param("userId") Long userId);

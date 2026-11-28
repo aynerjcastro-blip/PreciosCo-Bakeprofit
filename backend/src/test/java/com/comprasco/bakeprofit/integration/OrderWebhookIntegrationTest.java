@@ -62,6 +62,8 @@ import com.comprasco.bakeprofit.auth.security.JwtAuthFilter;
 import com.comprasco.bakeprofit.auth.security.JwtSecurity;
 import com.comprasco.bakeprofit.auth.security.SecurityConfig;
 import com.comprasco.bakeprofit.core.config.OpenApiConfig;
+import com.comprasco.bakeprofit.follow.repository.FollowRepository;
+import com.comprasco.bakeprofit.follow.service.FollowPlanService;
 import com.comprasco.bakeprofit.core.filter.RateLimitFilter;
 import com.comprasco.bakeprofit.core.handler.GlobalExceptionHandler;
 import com.comprasco.bakeprofit.core.response.ErrorResponseWriter;
@@ -106,9 +108,9 @@ class OrderWebhookIntegrationTest {
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
     @EnableConfigurationProperties(PremiumCheckoutProperties.class)
-    @EntityScan(basePackageClasses = {User.class, PaymentTransaction.class})
-    @EnableJpaRepositories(basePackageClasses = {UserRepository.class, PaymentTransactionRepository.class})
-    @Import({OrderWebhookService.class, PaymentService.class, PaymentWebhookController.class,
+    @EntityScan("com.comprasco.bakeprofit")
+    @EnableJpaRepositories(basePackageClasses = {UserRepository.class, PaymentTransactionRepository.class, FollowRepository.class})
+    @Import({FollowPlanService.class, OrderWebhookService.class, PaymentService.class, PaymentWebhookController.class,
         SubscriptionController.class, SecurityConfig.class, OpenApiConfig.class,
         JwtAuthFilter.class, JwtSecurity.class, RateLimitFilter.class, GlobalExceptionHandler.class,
         ErrorResponseWriter.class})

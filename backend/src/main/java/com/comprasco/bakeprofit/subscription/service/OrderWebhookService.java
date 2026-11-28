@@ -21,6 +21,7 @@ import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.repository.UserRepository;
 import com.comprasco.bakeprofit.subscription.entity.PaymentTransaction;
+import com.comprasco.bakeprofit.follow.service.FollowPlanService;
 import com.comprasco.bakeprofit.subscription.entity.Subscription;
 import com.comprasco.bakeprofit.subscription.entity.SubscriptionStatus;
 import com.comprasco.bakeprofit.subscription.repository.PaymentTransactionRepository;
@@ -42,6 +43,7 @@ public class OrderWebhookService {
     private final PaymentTransactionRepository payments;
     private final SubscriptionRepository subscriptions;
     private final UserRepository users;
+    private final FollowPlanService followPlans;
     private final OrderClient orders;
     private final TransactionTemplate transaction;
     private final Clock clock;
@@ -49,10 +51,11 @@ public class OrderWebhookService {
 
     public OrderWebhookService(PaymentTransactionRepository payments, SubscriptionRepository subscriptions,
                                UserRepository users, OrderClient orders, PlatformTransactionManager transactionManager,
-                               Clock clock, @Value("${app.mercadopago.access-token:}") String accessToken) {
+                               FollowPlanService followPlans, Clock clock, @Value("${app.mercadopago.access-token:}") String accessToken) {
         this.payments = payments;
         this.subscriptions = subscriptions;
         this.users = users;
+        this.followPlans = followPlans;
         this.orders = orders;
         this.transaction = new TransactionTemplate(transactionManager);
         this.clock = clock;
@@ -134,6 +137,7 @@ public class OrderWebhookService {
         payment.setSubscription(subscription);
         if (user.getPlan() != Plan.PREMIUM) {
             users.updatePlan(userId, Plan.PREMIUM);
+            followPlans.reconcileFollowLimitForPlan(userId, Plan.PREMIUM);
         }
     }
 

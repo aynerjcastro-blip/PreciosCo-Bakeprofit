@@ -23,6 +23,7 @@ import com.comprasco.bakeprofit.catalog.exception.ProductAlreadyExistsException;
 import com.comprasco.bakeprofit.catalog.exception.ProductNotFoundException;
 import com.comprasco.bakeprofit.core.response.ErrorResponse;
 import com.comprasco.bakeprofit.follow.exception.FollowAlreadyExistsException;
+import com.comprasco.bakeprofit.follow.exception.FollowLimitExceededException;
 import com.comprasco.bakeprofit.follow.exception.FollowNotAllowedException;
 import com.comprasco.bakeprofit.follow.exception.FollowNotFoundException;
 import com.comprasco.bakeprofit.notification.exception.NotificationNotFoundException;
@@ -586,6 +587,13 @@ public class GlobalExceptionHandler {
                                 .build();
 
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+
+        @ExceptionHandler(FollowLimitExceededException.class)
+        public ResponseEntity<ErrorResponse> handleFollowLimit(FollowLimitExceededException ex, HttpServletRequest request) {
+                ErrorResponse error = ErrorResponse.of(HttpStatus.FORBIDDEN, ex.getMessage(), request.getRequestURI());
+                error.setCode("PLAN_LIMIT_REACHED");
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
         }
 
         @ExceptionHandler(AccountLockedException.class)
