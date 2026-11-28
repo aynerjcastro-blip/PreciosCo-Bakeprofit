@@ -427,7 +427,10 @@ class OrderWebhookIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM subscriptions WHERE user_id = ?",
             Long.class, payment.userId())).isEqualTo(1L);
         var active = subscriptions.findByUserIdAndStatus(payment.userId(), SubscriptionStatus.ACTIVE);
-        assertThat(active).singleElement().satisfies(subscription -> assertThat(subscription.getPlan()).isEqualTo(Plan.PREMIUM));
+        assertThat(active).singleElement().satisfies(subscription -> {
+            assertThat(subscription.getPlan()).isEqualTo(Plan.PREMIUM);
+            assertThat(subscription.getEndsAt()).isEqualTo(subscription.getStartedAt().plusMonths(1));
+        });
         Long subscriptionId = active.getFirst().getId();
         assertThat(jdbc.queryForObject("SELECT subscription_id FROM payment_transactions WHERE id = ?",
             Long.class, payment.paymentId())).isEqualTo(subscriptionId);

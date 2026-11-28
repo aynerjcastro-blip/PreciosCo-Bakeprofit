@@ -125,6 +125,7 @@ public class OrderWebhookService {
             subscription.setPlan(Plan.PREMIUM);
             subscription.setStatus(SubscriptionStatus.ACTIVE);
             subscription.setStartedAt(startedAt);
+            subscription.setEndsAt(startedAt.plusMonths(1));
             subscription = subscriptions.save(subscription);
         } else {
             log.warn("La Order {} se acreditó para una cuenta con Premium activo. Se vinculó a la suscripción {}",
