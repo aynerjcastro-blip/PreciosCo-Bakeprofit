@@ -3,32 +3,40 @@ package com.comprasco.bakeprofit.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.web.PagedModel;
 
+import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
+import com.comprasco.bakeprofit.auth.dto.AdminUserSearchCriteria;
+import com.comprasco.bakeprofit.auth.entity.AuthProvider;
+import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.Role;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
 import com.comprasco.bakeprofit.auth.exception.UserNotFoundException;
 import com.comprasco.bakeprofit.auth.repository.UserRepository;
 
-/** Activar y desactivar cuentas de consumidores (HU-44, decisión 2: una sola acción). */
+/** Listado y consulta de clientes (HU-44, decisión 3). */
 @ExtendWith(MockitoExtension.class)
-class AdminUserServiceTest {
+class AdminUserServiceSearchTest {
 
-    private static final Long ADMIN_ID = 1L;
     private static final Long USER_ID = 5L;
 
     @Mock
@@ -41,104 +49,95 @@ class AdminUserServiceTest {
         service = new AdminUserService(userRepository);
     }
 
-    private User account(Long id, Role role, boolean active) {
+    private User account(Long id, Role role) {
         User user = new User();
         user.setId(id);
         user.setName("Ana Pérez");
         user.setEmail("ana@correo.com");
         user.setRole(role);
-        user.setActive(active);
-        user.setFailedAttempts(0);
+        user.setActive(true);
+        user.setPlan(Plan.FREE);
+        user.setAuthProvider(AuthProvider.LOCAL);
+        user.setRegistrationDate(LocalDateTime.of(2026, 11, 1, 9, 0));
         return user;
     }
 
-    @Test
-    void desactivaLaCuentaDeUnConsumidor() {
-        User user = account(USER_ID, Role.USER, true);
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+    private Pageable searchWith(int page, int size) {
+        when(userRepository.findAll(ArgumentMatchers.<Specification<User>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
-        service.deactivate(USER_ID, ADMIN_ID);
+        service.search(AdminUserSearchCriteria.of(null, null, null), page, size);
 
-        assertThat(user.getActive()).isFalse();
-        verify(userRepository).save(user);
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(userRepository).findAll(ArgumentMatchers.<Specification<User>>any(), captor.capture());
+        return captor.getValue();
     }
 
     @Test
-    void desactivarUnaCuentaYaInactivaNoHaceNada() {
-        User user = account(USER_ID, Role.USER, false);
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+    void elTamanoDePaginaNoPasaDelMaximo() {
+        Pageable pageable = searchWith(0, 500);
 
-        service.deactivate(USER_ID, ADMIN_ID);
-
-        verify(userRepository, never()).save(any());
+        assertThat(pageable.getPageSize()).isEqualTo(AdminUserService.MAX_PAGE_SIZE);
     }
 
     @Test
-    void unAdministradorNoPuedeDesactivarSuPropiaCuenta() {
-        assertThatThrownBy(() -> service.deactivate(ADMIN_ID, ADMIN_ID))
-                .isInstanceOf(ForbiddenActionException.class)
-                .hasMessage("No puedes desactivar tu propia cuenta.");
+    void unaPaginaOUnTamanoInvalidosSeAjustan() {
+        Pageable pageable = searchWith(-3, 0);
 
-        verifyNoInteractions(userRepository);
+        assertThat(pageable.getPageNumber()).isZero();
+        assertThat(pageable.getPageSize()).isEqualTo(1);
     }
 
     @Test
-    void noSePuedeDesactivarUnaCuentaQueNoEsDeConsumidor() {
-        when(userRepository.findById(2L)).thenReturn(Optional.of(account(2L, Role.ADMIN, true)));
+    void ordenaPorLosMasRecientesYDesempataPorId() {
+        Pageable pageable = searchWith(0, 20);
 
-        assertThatThrownBy(() -> service.deactivate(2L, ADMIN_ID))
-                .isInstanceOf(ForbiddenActionException.class)
-                .hasMessage("Solo se pueden gestionar cuentas de consumidores.");
-
-        verify(userRepository, never()).save(any());
+        assertThat(pageable.getSort().getOrderFor("registrationDate").isDescending()).isTrue();
+        assertThat(pageable.getSort().getOrderFor("id").isDescending()).isTrue();
     }
 
     @Test
-    void conUnaCuentaInexistenteResponde404() {
+    void devuelveLosDatosDelClienteSinContrasena() {
+        when(userRepository.findAll(ArgumentMatchers.<Specification<User>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(account(USER_ID, Role.USER))));
+
+        PagedModel<AdminUserResponse> result =
+                service.search(AdminUserSearchCriteria.of("ana", true, Plan.FREE), 0, 20);
+
+        assertThat(result.getContent()).hasSize(1);
+        AdminUserResponse row = result.getContent().get(0);
+        assertThat(row.id()).isEqualTo(USER_ID);
+        assertThat(row.name()).isEqualTo("Ana Pérez");
+        assertThat(row.email()).isEqualTo("ana@correo.com");
+        assertThat(row.active()).isTrue();
+        assertThat(row.plan()).isEqualTo(Plan.FREE);
+    }
+
+    @Test
+    void consultaUnCliente() {
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(account(USER_ID, Role.USER)));
+
+        AdminUserResponse response = service.findById(USER_ID);
+
+        assertThat(response.id()).isEqualTo(USER_ID);
+        assertThat(response.email()).isEqualTo("ana@correo.com");
+    }
+
+    @Test
+    void consultarUnaCuentaInexistenteOEliminadaResponde404() {
+        User deleted = account(USER_ID, Role.USER);
+        deleted.setDeletedAt(OffsetDateTime.parse("2026-11-23T10:00:00Z"));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(deleted));
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.deactivate(99L, ADMIN_ID))
-                .isInstanceOf(UserNotFoundException.class);
-        assertThatThrownBy(() -> service.activate(99L, ADMIN_ID))
-                .isInstanceOf(UserNotFoundException.class);
+        assertThatThrownBy(() -> service.findById(USER_ID)).isInstanceOf(UserNotFoundException.class);
+        assertThatThrownBy(() -> service.findById(99L)).isInstanceOf(UserNotFoundException.class);
     }
 
     @Test
-    void activaLaCuentaYLimpiaElBloqueoPorIntentosFallidos() {
-        User user = account(USER_ID, Role.USER, false);
-        user.setFailedAttempts(5);
-        user.setLockTime(LocalDateTime.of(2026, 11, 24, 14, 0));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+    void consultarUnaCuentaQueNoEsDeConsumidorResponde403() {
+        when(userRepository.findById(2L)).thenReturn(Optional.of(account(2L, Role.ADMIN)));
 
-        service.activate(USER_ID, ADMIN_ID);
-
-        assertThat(user.getActive()).isTrue();
-        assertThat(user.getFailedAttempts()).isZero();
-        assertThat(user.getLockTime()).isNull();
-        verify(userRepository).save(user);
-    }
-
-    @Test
-    void unaCuentaEliminadaNoSePuedeActivarNiDesactivar() {
-        User user = account(USER_ID, Role.USER, false);
-        user.setDeletedAt(OffsetDateTime.parse("2026-11-23T10:00:00Z"));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-
-        assertThatThrownBy(() -> service.activate(USER_ID, ADMIN_ID))
-                .isInstanceOf(UserNotFoundException.class);
-        assertThatThrownBy(() -> service.deactivate(USER_ID, ADMIN_ID))
-                .isInstanceOf(UserNotFoundException.class);
-
-        verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void noSePuedeActivarUnaCuentaQueNoEsDeConsumidor() {
-        when(userRepository.findById(3L)).thenReturn(Optional.of(account(3L, Role.SUPPLIER, false)));
-
-        assertThatThrownBy(() -> service.activate(3L, ADMIN_ID))
-                .isInstanceOf(ForbiddenActionException.class);
-
-        verify(userRepository, never()).save(any());
+        assertThatThrownBy(() -> service.findById(2L)).isInstanceOf(ForbiddenActionException.class);
     }
 }

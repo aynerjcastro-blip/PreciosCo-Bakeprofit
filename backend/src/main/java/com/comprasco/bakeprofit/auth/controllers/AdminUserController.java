@@ -1,12 +1,18 @@
 package com.comprasco.bakeprofit.auth.controllers;
 
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
+import com.comprasco.bakeprofit.auth.dto.AdminUserSearchCriteria;
+import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.security.CurrentUser;
 import com.comprasco.bakeprofit.auth.service.AdminUserService;
@@ -26,10 +32,47 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminUserController {
 
+    static final String DEFAULT_PAGE_SIZE = "20";
+
     private final AdminUserService adminUserService;
 
     public AdminUserController(AdminUserService adminUserService) {
         this.adminUserService = adminUserService;
+    }
+
+    @Operation(summary = "Listar y filtrar clientes",
+            description = "Solo cuentas de clientes (rol USER, no eliminadas), de la más reciente a la más antigua. "
+                    + "Todos los filtros son opcionales y se combinan")
+    @ApiResponse(responseCode = "200", description = "Página de clientes")
+    @ApiResponse(responseCode = "400", description = "Valor de plan inválido")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador")
+    @GetMapping
+    public ResponseEntity<PagedModel<AdminUserResponse>> search(
+            @Parameter(description = "Texto del nombre o del correo; sin tildes ni mayúsculas")
+            @RequestParam(required = false) String q,
+            @Parameter(description = "true solo activos, false solo inactivos; sin enviar, todos")
+            @RequestParam(required = false) Boolean active,
+            @Parameter(description = "Plan: FREE o PREMIUM")
+            @RequestParam(required = false) Plan plan,
+            @Parameter(description = "Página (desde 0)")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Tamaño de página (máximo " + AdminUserService.MAX_PAGE_SIZE + ")")
+            @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
+        AdminUserSearchCriteria criteria = AdminUserSearchCriteria.of(q, active, plan);
+        return ResponseEntity.ok(adminUserService.search(criteria, page, size));
+    }
+
+    @Operation(summary = "Consultar cliente por ID")
+    @ApiResponse(responseCode = "200", description = "Datos del cliente")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador o la cuenta no es de un cliente")
+    @ApiResponse(responseCode = "404", description = "Id no existe o la cuenta fue eliminada")
+    @GetMapping("/{id}")
+    public ResponseEntity<AdminUserResponse> findById(
+            @Parameter(description = "Id de la cuenta de cliente")
+            @PathVariable Long id) {
+        return ResponseEntity.ok(adminUserService.findById(id));
     }
 
     @Operation(summary = "Desactivar cuenta de cliente",

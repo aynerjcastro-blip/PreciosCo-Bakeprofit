@@ -2,30 +2,74 @@ package com.comprasco.bakeprofit.auth.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
+import com.comprasco.bakeprofit.auth.dto.AdminUserSearchCriteria;
 import com.comprasco.bakeprofit.auth.entity.Role;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
 import com.comprasco.bakeprofit.auth.exception.UserNotFoundException;
 import com.comprasco.bakeprofit.auth.repository.UserRepository;
+import com.comprasco.bakeprofit.auth.repository.UserSpecifications;
 
 /**
  * Gestión de cuentas de consumidores por un administrador (HU-44, RF40 y RF47).
  * <p>
  * Decisión 2: «desactivar» y «bloquear» son una sola acción ({@code active = false}).
  * El bloqueo temporal por intentos fallidos es otro mecanismo, automático, y no se mezcla aquí.
+ * <p>
+ * Decisión 3: un «cliente» es una cuenta USER no eliminada. Las cuentas ADMIN, SUPPLIER y
+ * las anonimizadas no se listan ni se gestionan.
  */
 @Service
 public class AdminUserService {
 
     private static final Logger log = LoggerFactory.getLogger(AdminUserService.class);
 
+    /** Tamaño máximo de una página del listado (el mismo límite que la búsqueda de productos). */
+    public static final int MAX_PAGE_SIZE = 50;
+
+    // Más recientes primero; el id desempata para que las páginas no repitan ni salten cuentas
+    private static final Sort NEWEST_FIRST = Sort.by(
+            Sort.Order.desc("registrationDate"), Sort.Order.desc("id"));
+
     private final UserRepository userRepository;
 
     public AdminUserService(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    /**
+     * Lista los clientes con los filtros indicados. Una página fuera de rango da una lista vacía;
+     * un tamaño fuera de rango se ajusta entre 1 y {@link #MAX_PAGE_SIZE}.
+     */
+    @Transactional(readOnly = true)
+    public PagedModel<AdminUserResponse> search(AdminUserSearchCriteria criteria, int page, int size) {
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+                NEWEST_FIRST);
+
+        Page<User> found = userRepository.findAll(UserSpecifications.consumers(criteria), pageable);
+        return new PagedModel<>(found.map(AdminUserResponse::from));
+    }
+
+    /**
+     * Consulta un cliente.
+     *
+     * @throws ForbiddenActionException si la cuenta no es de un consumidor (403)
+     * @throws UserNotFoundException    si la cuenta no existe o fue eliminada (404)
+     */
+    @Transactional(readOnly = true)
+    public AdminUserResponse findById(Long targetId) {
+        return AdminUserResponse.from(findConsumer(targetId));
     }
 
     /**
