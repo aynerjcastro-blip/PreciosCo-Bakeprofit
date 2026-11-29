@@ -2,7 +2,7 @@
 
 Plataforma web para comparación de productos y precios
 
-**Versión 2.2 · Actualización: 21 de noviembre de 2026.** Consolida la visión general, las decisiones de captura y comparación de datos y los cambios de alcance acordados para el Sprint 4. Los requisitos e historias se mantienen en [PreciosCo — Análisis y especificación](<PreciosCo__Analisis y especificacion (historias, modelo de negocio, requisitos y trazabilidad).md>); las decisiones técnicas y su estado de integración, en [DECISIONS.md](DECISIONS.md). Estos tres documentos son las referencias principales; no requieren conservar los informes y guías auxiliares de la conversación.
+**Versión 2.2 · Actualización: 28 de noviembre de 2026.** Consolida la visión general, las decisiones de captura y comparación de datos y los cambios de alcance acordados para el Sprint 4. Los requisitos e historias se mantienen en [PreciosCo — Análisis y especificación](<PreciosCo__Analisis y especificacion (historias, modelo de negocio, requisitos y trazabilidad).md>); las decisiones técnicas y su estado de integración, en [DECISIONS.md](DECISIONS.md). Estos tres documentos son las referencias principales; no requieren conservar los informes y guías auxiliares de la conversación.
 
 ## 1. Descripción del proyecto
 
@@ -137,10 +137,10 @@ La incorporación del modelo freemium y de la pasarela de suscripción responde 
 | Acceso | Comparación de precios | IA y seguimiento | Opiniones |
 | --- | --- | --- | --- |
 | Visitante sin sesión | Gratuita | Requieren iniciar sesión | Comentar y calificar requiere iniciar sesión |
-| Consumidor con plan Gratuito | Gratuita | Hasta 4 consultas de IA por mes, máximo 200 caracteres por mensaje completo, incluida la lista entera, y hasta 5 productos seguidos simultáneamente | Permitidas según las reglas de opinión |
+| Consumidor con plan Gratuito | Gratuita | Hasta 20 consultas de IA y 10 recetas por cuenta al mes, con cupos independientes. Máximo de 200 caracteres por mensaje completo, incluida la lista o el historial enviado. Hasta 5 productos seguidos simultáneamente. | Permitidas según las reglas de opinión |
 | Consumidor con plan Premium | Gratuita | Amplía los límites de IA y seguimiento tras confirmarse la suscripción mediante la pasarela | Permitidas según las reglas de opinión |
 
-El sistema muestra el plan vigente, sus límites y el consumo. Si una acción supera un tope gratuito, la bloquea y ofrece pasar a Premium. El contador de IA se reinicia mensualmente. La pasarela y los límites concretos de Premium están pendientes de definición.
+El sistema muestra el plan vigente, sus límites y el consumo. Si una acción supera un tope gratuito, la bloquea y ofrece pasar a Premium. El consumo de consultas y el de recetas se muestran por separado. Ambos contadores se reinician mensualmente. La pasarela y los límites concretos de Premium están pendientes de definición.
 
 ## 5. Entregables del proyecto
 
@@ -302,3 +302,4 @@ DBeaver o pgAdmin para inspeccionar la base de datos; Docker, opcional, para emp
 | 09-nov-2026 | 4.A, Stack (Fase 1 y Fase 3) | Resultados de búsqueda por páginas; la fecha mostrada es la de la última confirmación del precio; búsqueda sin tildes en SQL; precios registrados por periodos | Decisiones del equipo en el Sprint 2 (HU-06b, DP-32 y HT-10) |
 | 18-nov-2026 | Visión, funcionalidades, restricciones y stack | Versión 2.1: captura por dominios, identidad secundaria, genéricos por kg, revisión CONFLICT/CSV, filtros por sección y ejecución manual real de Actions; enlaces locales a los documentos principales | Consolidar las decisiones de la entrega sin presentar curaduría o despliegue como completados |
 | 20-nov-2026 | 1 a 5, 8 a 10 y stack | Versión 2.2: IA por sección, preselección de fuentes de repuestos de automóvil, planes Gratuito y Premium con cuotas mensuales, y primeras funciones del panel administrativo | Acuerdos del Sprint 4 y exigencia de Programación Web. Actualización documental del 21-nov-2026 |
+| 28-nov-2026 | 4.J | Cuotas mensuales independientes para consultas de IA y recetas del plan Gratuito | Alinear el alcance con HT-25, RN-36 y RF60 |

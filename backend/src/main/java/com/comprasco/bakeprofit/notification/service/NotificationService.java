@@ -64,7 +64,7 @@ public class NotificationService {
     @Transactional
     public int detectForFollow(Long followId) {
         Follow follow = followRepository.findById(followId).orElse(null);
-        if (follow == null || !Boolean.TRUE.equals(follow.getNotificationActive())) {
+        if (follow == null || follow.isBlockedByPlan() || !Boolean.TRUE.equals(follow.getNotificationActive())) {
             return 0;
         }
         User user = follow.getUser();

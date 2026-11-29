@@ -32,6 +32,7 @@ import com.comprasco.bakeprofit.ai.dto.AiChatResponse;
 import com.comprasco.bakeprofit.ai.recipe.RecipeExtractor;
 import com.comprasco.bakeprofit.ai.recipe.RecipeIngredientMatcher;
 import com.comprasco.bakeprofit.ai.service.AiChatService;
+import com.comprasco.bakeprofit.ai.service.AiRequestMessages;
 import com.comprasco.bakeprofit.ai.service.AiChatService.PreparedChat;
 import com.comprasco.bakeprofit.ai.service.AiQuotaService;
 import com.comprasco.bakeprofit.auth.entity.Plan;
@@ -67,7 +68,7 @@ class PharmacyChatServiceTest {
         loader = new CatalogContextLoader(
                 categoryRepository, productRepository, priceRepository, filter, Duration.ofMinutes(30));
         service = new AiChatService(loader, geminiClient, quotaService,
-                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class));
+                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class), new AiRequestMessages(200));
 
         user = new User();
         user.setId(7L);

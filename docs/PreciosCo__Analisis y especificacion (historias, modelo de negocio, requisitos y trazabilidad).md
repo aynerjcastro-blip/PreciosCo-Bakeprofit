@@ -539,7 +539,8 @@ Como consumidor con sesión, quiero buscar productos de cuidado facial según mi
 
 Como consumidor con sesión, quiero ver mi plan vigente, los límites de IA y seguimiento y mi consumo para saber qué funciones puedo usar.
 
-- En Gratuito se muestran 4 consultas al mes, 200 caracteres por mensaje completo y hasta 5 productos seguidos. El consumidor ve cuántas consultas y productos seguidos ha usado.
+- En Gratuito se muestran 20 consultas al mes, 200 caracteres por mensaje completo y hasta 5 productos seguidos. El consumidor ve cuántas consultas ha usado y cuántos productos sigue.
+- Las recetas se muestran por separado con su consumo del mes y su límite de 10. Pedir una receta solo incrementa el contador de recetas.
 - En Premium se muestran los límites ampliados vigentes y su consumo.
 
 **HU-42 · Adquirir el plan Premium** — RF62 · OB-07 · por estimar
@@ -553,7 +554,7 @@ Como consumidor con sesión, quiero suscribirme a Premium para ampliar mis lími
 
 Como consumidor con plan Gratuito, quiero conocer qué límite alcancé y cómo pasar a Premium cuando el sistema bloquea una acción.
 
-- Se permiten la cuarta consulta del mes, un mensaje completo de 200 caracteres y el quinto producto seguido. Se bloquean la quinta consulta del mes, los mensajes completos de 201 caracteres y el sexto seguimiento simultáneo. Al reiniciarse el contador mensual vuelve a estar disponible la cuota de cuatro consultas.
+- Se permiten la vigésima consulta del mes, un mensaje completo de 200 caracteres y el quinto producto seguido. Se bloquean la vigésima primera consulta del mes, los mensajes completos de 201 caracteres y el sexto seguimiento simultáneo. El reinicio mensual vuelve a habilitar las 20 consultas.
 - El aviso identifica el límite y ofrece adquirir Premium. Cerrar el chat o cambiar de sección no restaura la cuota.
 - La comparación sigue disponible de forma gratuita. Un visitante puede comparar y recibe una invitación a iniciar sesión al intentar usar IA, seguir, comentar o calificar.
 
@@ -606,7 +607,7 @@ La tabla identifica las dependencias y decisiones que afectan la estimación y l
 | Dimensión | Estado |
 | --- | --- |
 | Específico | Cumple: cada criterio nombra rol, acción y resultado |
-| Medible | Cumple: usa límites y resultados comprobables, incluidos 4 consultas al mes, 200 caracteres por mensaje completo y 5 seguimientos para el plan Gratuito |
+| Medible | Cumple: usa límites y resultados comprobables, incluidos 20 consultas y 10 recetas al mes en cupos independientes, 200 caracteres por mensaje completo y 5 seguimientos para el plan Gratuito |
 | Alcanzable | HU-21 y HU-23 dependen del scraper programado y del correo. Las nuevas historias tienen dependencias abiertas de pasarela, cuotas, clasificación y métricas |
 | Relevante | Cumple: cada historia lleva su objetivo (OB) |
 | Temporal | Débil: cada historia tiene fase, pero no fecha; falta fijar la fecha de entrega de cada fase |
@@ -650,7 +651,7 @@ La tabla identifica las dependencias y decisiones que afectan la estimación y l
 | RN-33 | Restricción | El servicio de IA de droguería excluye antes de enviar al modelo los productos que requieren fórmula médica. El filtro es independiente del prompt y de la configuración del scraper. Toda respuesta de droguería advierte que el asistente no sustituye el diagnóstico, la prescripción ni la orientación de un profesional de la salud. | Definida. Fuente de clasificación pendiente (DP-56) |
 | RN-34 | Restricción | El dominio Repuestos se limita a piezas de automóviles. Los repuestos de motocicletas quedan excluidos en el alcance actual. | Definida |
 | RN-35 | Acceso | Buscar y comparar precios es gratuito para visitantes y consumidores de cualquier plan. Las funciones de IA, seguimiento y registro de opiniones se rigen por RN-07. | Definida |
-| RN-36 | Cuotas | El plan Gratuito permite hasta 4 consultas de IA por cuenta al mes, 200 caracteres por mensaje completo y 5 productos seguidos simultáneamente. El límite de 200 incluye todos los artículos de la lista en conjunto. Toda acción que exceda un tope se bloquea y ofrece pasar a Premium. El contador se reinicia mensualmente y se conserva al cambiar de sección, cerrar el chat o recargar. | Topes gratuitos y reinicio mensual definidos. Topes Premium pendientes (DP-52) |
+| RN-36 | Cuotas | El plan Gratuito permite hasta 20 consultas de IA por cuenta al mes, 200 caracteres por mensaje completo y 5 productos seguidos simultáneamente. Las recetas disponen de una cuota independiente de 10 por cuenta al mes. El límite de 200 se aplica al texto completo, incluida la lista o el historial que se envíe. Toda acción que exceda un tope se bloquea y ofrece pasar a Premium. Ambos contadores de IA se reinician mensualmente y se conservan al cambiar de sección, cerrar el chat o recargar. | Topes gratuitos y reinicio mensual definidos. Topes Premium pendientes (DP-52) |
 | RN-37 | Suscripción | El pago por la pasarela externa cubre el acceso a funciones Premium de PreciosCo. La cuenta adquiere los límites ampliados cuando el backend valida la confirmación del pago correspondiente. La compra de productos, los pagos a tiendas y los domicilios quedan excluidos. | Definida |
 
 ## 7. Requisitos funcionales
@@ -732,7 +733,7 @@ Origen: exigencia de Programación Web integrada a la planificación del Sprint 
 
 | ID | Nombre | Actor | Fase | Requisito |
 | --- | --- | --- | --- | --- |
-| RF60 | Validar límites gratuitos de IA | ACT-02 | 4 · Sprint 4 | El backend DEBE permitir hasta 4 consultas de IA por cuenta al mes, con un máximo de 200 caracteres por mensaje completo, incluida la lista entera. El contador DEBE reiniciarse mensualmente. Ante un intento que exceda cualquiera de esos límites, DEBE bloquear la consulta y ofrecer Premium. |
+| RF60 | Validar límites gratuitos de IA | ACT-02 | 4 · Sprint 4 | El backend DEBE permitir hasta 20 consultas de IA por cuenta al mes, con un máximo de 200 puntos de código Unicode por mensaje completo, incluida la lista o el historial que se envíe, tras recortar los espacios de los extremos. Las recetas (RF30) DEBEN usar un contador propio de 10 al mes, independiente del de consultas que utiliza la recomendación de compra (RF29). Ambos contadores DEBEN reiniciarse mensualmente. Ante un intento que exceda cualquiera de esos límites, DEBE bloquear la consulta y ofrecer Premium. |
 | RF61 | Validar el límite gratuito de seguimiento | ACT-02 | 4 · Sprint 4 | El backend DEBE permitir hasta 5 productos seguidos simultáneamente en el plan Gratuito. Ante un intento de exceder el tope, DEBE bloquear el nuevo seguimiento y ofrecer Premium. |
 | RF62 | Adquirir Premium | ACT-02, ACT-10 | 4 · Sprint 4 | El sistema DEBE permitir iniciar el pago de la suscripción mediante una pasarela externa, comprobar la confirmación en el backend y activar los límites ampliados de Premium solo para la cuenta correspondiente. La integración del sprint usa el entorno de prueba. |
 | RF64 | Consultar plan, límites y consumo | ACT-02 | 4 · Sprint 4 | El sistema DEBE mostrar al consumidor el plan vigente, sus topes de IA y seguimiento y el consumo de las cuotas aplicables. |
@@ -968,7 +969,7 @@ Cada requisito se verifica con un criterio de «pasa si…»; los valores con as
 | RF57 | OB-01 | RN-01 | Un precio con página registrada muestra el enlace y abre la página del producto en la tienda; un precio sin página registrada no muestra enlace |
 | RF58 | OB-04 | RN-02, RN-05 | Un producto de cuidado facial vendido en dos tiendas muestra los dos precios en la comparación |
 | RF59 | OB-01, OB-02, OB-04, OB-07 | RN-07 | Cada avatar abre el chat de su sección al consumidor con sesión. En móvil se accede desde un único botón flotante. Cerrar o recargar borra el historial y un visitante recibe una invitación a iniciar sesión |
-| RF60 | OB-07 | RN-07, RN-35, RN-36 | Con plan Gratuito se acepta la cuarta consulta del mes y se bloquea la quinta. Una lista completa de 200 caracteres se acepta y una de 201 se bloquea aunque cada artículo sea más corto. Cambiar de sección o reabrir el chat no restaura la cuota. El reinicio mensual habilita las cuatro consultas siguientes |
+| RF60 | OB-07 | RN-07, RN-35, RN-36 | Con plan Gratuito se acepta la vigésima consulta del mes y se bloquea la vigésima primera. Se admite la décima receta y se bloquea la undécima. Agotar uno de los cupos permite seguir usando el saldo del otro. Una lista completa de 200 caracteres se acepta y una de 201 se bloquea aunque cada artículo sea más corto. Cambiar de sección o reabrir el chat no restaura la cuota. El reinicio mensual habilita de nuevo las 20 consultas y las 10 recetas |
 | RF61 | OB-07 | RN-07, RN-35, RN-36 | Se acepta el quinto producto seguido y se bloquea el sexto. Retirar un seguimiento libera un cupo. Comparar precios sigue disponible |
 | RF62 | OB-07 | RN-07, RN-37, RN-36 | Una confirmación válida de prueba activa Premium y amplía topes; una confirmación duplicada no duplica la activación, y un pago pendiente, fallido o sin confirmación mantiene el plan anterior |
 | RF63 | OB-04 | RN-17, RN-18, RN-33 | Ante una consulta por un medicamento bajo fórmula, el servicio lo excluye antes de enviar productos al modelo aunque esté en el catálogo o el scraper no lo excluya. El aviso se muestra también cuando no hay recomendaciones |

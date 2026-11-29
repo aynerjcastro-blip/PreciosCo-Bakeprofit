@@ -62,6 +62,8 @@ import com.comprasco.bakeprofit.auth.security.JwtAuthFilter;
 import com.comprasco.bakeprofit.auth.security.JwtSecurity;
 import com.comprasco.bakeprofit.auth.security.SecurityConfig;
 import com.comprasco.bakeprofit.core.config.OpenApiConfig;
+import com.comprasco.bakeprofit.follow.repository.FollowRepository;
+import com.comprasco.bakeprofit.follow.service.FollowPlanService;
 import com.comprasco.bakeprofit.core.filter.RateLimitFilter;
 import com.comprasco.bakeprofit.core.handler.GlobalExceptionHandler;
 import com.comprasco.bakeprofit.core.response.ErrorResponseWriter;
@@ -106,9 +108,9 @@ class OrderWebhookIntegrationTest {
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
     @EnableConfigurationProperties(PremiumCheckoutProperties.class)
-    @EntityScan(basePackageClasses = {User.class, PaymentTransaction.class})
-    @EnableJpaRepositories(basePackageClasses = {UserRepository.class, PaymentTransactionRepository.class})
-    @Import({OrderWebhookService.class, PaymentService.class, PaymentWebhookController.class,
+    @EntityScan("com.comprasco.bakeprofit")
+    @EnableJpaRepositories(basePackageClasses = {UserRepository.class, PaymentTransactionRepository.class, FollowRepository.class})
+    @Import({FollowPlanService.class, OrderWebhookService.class, PaymentService.class, PaymentWebhookController.class,
         SubscriptionController.class, SecurityConfig.class, OpenApiConfig.class,
         JwtAuthFilter.class, JwtSecurity.class, RateLimitFilter.class, GlobalExceptionHandler.class,
         ErrorResponseWriter.class})
@@ -215,6 +217,7 @@ class OrderWebhookIntegrationTest {
             mvc.perform(post(checkout).header("X-Forwarded-For", rateLimitIp)).andExpect(status().isUnauthorized());
         }
         assertError(mvc.perform(post(checkout).header("X-Forwarded-For", rateLimitIp))
+            .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
             .andExpect(result -> assertThat(result.getResponse().getHeader("Retry-After")).isNotBlank()), 429, checkout);
     }
 
@@ -225,7 +228,11 @@ class OrderWebhookIntegrationTest {
             .andExpect(jsonPath("$.path").value(path))
             .andReturn().getResponse();
         var fields = objectMapper.readTree(response.getContentAsByteArray()).propertyNames();
-        assertThat(fields).containsExactlyInAnyOrder("timestamp", "status", "error", "message", "path");
+        Set<String> expectedFields = new java.util.HashSet<>(Set.of("timestamp", "status", "error", "message", "path"));
+        if (code == 429) {
+            expectedFields.add("code");
+        }
+        assertThat(fields).containsExactlyInAnyOrderElementsOf(expectedFields);
     }
 
     @Test
@@ -427,7 +434,10 @@ class OrderWebhookIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM subscriptions WHERE user_id = ?",
             Long.class, payment.userId())).isEqualTo(1L);
         var active = subscriptions.findByUserIdAndStatus(payment.userId(), SubscriptionStatus.ACTIVE);
-        assertThat(active).singleElement().satisfies(subscription -> assertThat(subscription.getPlan()).isEqualTo(Plan.PREMIUM));
+        assertThat(active).singleElement().satisfies(subscription -> {
+            assertThat(subscription.getPlan()).isEqualTo(Plan.PREMIUM);
+            assertThat(subscription.getEndsAt()).isEqualTo(subscription.getStartedAt().plusMonths(1));
+        });
         Long subscriptionId = active.getFirst().getId();
         assertThat(jdbc.queryForObject("SELECT subscription_id FROM payment_transactions WHERE id = ?",
             Long.class, payment.paymentId())).isEqualTo(subscriptionId);

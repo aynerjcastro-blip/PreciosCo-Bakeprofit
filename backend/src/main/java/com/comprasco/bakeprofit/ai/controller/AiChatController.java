@@ -24,9 +24,14 @@ import com.comprasco.bakeprofit.ai.service.AiChatService.PreparedChat;
 import com.comprasco.bakeprofit.ai.service.AiQuotaService;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.security.CurrentUser;
+import com.comprasco.bakeprofit.core.response.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -56,6 +61,9 @@ import jakarta.validation.Valid;
  * </ul>
  */
 @Tag(name = "Integracion de IA")
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponse(responseCode = "401", description = "JWT ausente o inválido, o cuenta inactiva.",
+    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
 @RestController
 @RequestMapping("/api/ai")
 public class AiChatController {
@@ -92,7 +100,15 @@ public class AiChatController {
      * </p>
      */
     @PostMapping("/cuidado-facial")
-    @Operation(summary = "Recomendar productos de cuidado facial por tipo de piel, necesidades y presupuesto (streaming SSE)")
+    @Operation(summary = "Recomendar productos de cuidado facial por tipo de piel, necesidades y presupuesto (streaming SSE)",
+        description = "Usa el cupo de consultas y devuelve la consulta reservada si falta el tipo de piel.")
+    @ApiResponse(responseCode = "200", description = "Eventos SSE de la recomendación",
+        content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "El proveedor no pudo extraer el perfil de piel.")
     public void cuidadoFacial(
             @CurrentUser User user,
             @Valid @RequestBody AiChatRequest request,
@@ -106,7 +122,15 @@ public class AiChatController {
      * Endpoint clásico (sin streaming) — se mantiene como fallback.
      */
     @PostMapping("/chat")
-    @Operation(summary = "Enviar mensaje al chat IA con control de cuota")
+    @Operation(summary = "Enviar mensaje al chat IA con control de cuota",
+        description = "Devuelve la respuesta del asistente y el consumo actualizado del cupo de consultas.")
+    @ApiResponse(responseCode = "200", description = "Respuesta del asistente",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = AiChatResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "El asistente no está disponible o devolvió una respuesta vacía.")
     public ResponseEntity<AiChatResponse> chat(
             @CurrentUser User user,
             @Valid @RequestBody AiChatRequest request) throws IOException, InterruptedException {
@@ -118,7 +142,14 @@ public class AiChatController {
      * Endpoint con streaming SSE — el frontend recibe fragmentos en tiempo real.
      */
     @PostMapping("/chat/stream")
-    @Operation(summary = "Enviar mensaje al chat IA con streaming SSE")
+    @Operation(summary = "Enviar mensaje al chat IA con streaming SSE",
+        description = "Reserva una consulta antes de abrir el stream. Los fallos posteriores se comunican en un evento SSE de error.")
+    @ApiResponse(responseCode = "200", description = "Eventos SSE de la respuesta",
+        content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     public void chatStream(
             @CurrentUser User user,
             @Valid @RequestBody AiChatRequest request,
@@ -139,7 +170,14 @@ public class AiChatController {
      * </p>
      */
     @PostMapping("/supermercados/cotizar")
-    @Operation(summary = "Cotizar lista de productos de supermercado con IA (streaming SSE)")
+    @Operation(summary = "Cotizar lista de productos de supermercado con IA (streaming SSE)",
+        description = "Cotiza la lista completa con el cupo mensual de consultas. Envía la respuesta por SSE.")
+    @ApiResponse(responseCode = "200", description = "Eventos SSE de la respuesta",
+        content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     public void cotizarSupermercados(
             @CurrentUser User user,
             @Valid @RequestBody AiChatRequest request,
@@ -162,7 +200,15 @@ public class AiChatController {
      * </p>
      */
     @PostMapping("/supermercados/receta")
-    @Operation(summary = "Pedir una receta con ingredientes del catálogo de supermercados (streaming SSE)")
+    @Operation(summary = "Pedir una receta con ingredientes del catálogo de supermercados (streaming SSE)",
+        description = "Consume el cupo independiente de recetas y extrae los ingredientes antes de abrir el stream.")
+    @ApiResponse(responseCode = "200", description = "Eventos SSE de la respuesta",
+        content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "El asistente no está disponible o devolvió una respuesta vacía.")
     public void receta(
             @CurrentUser User user,
             @Valid @RequestBody AiChatRequest request,
@@ -173,7 +219,12 @@ public class AiChatController {
     }
 
     @GetMapping("/quota")
-    @Operation(summary = "Consultar cuota actual de consultas y recetas IA del usuario")
+    @Operation(summary = "Consultar cuota actual de consultas y recetas IA del usuario",
+        description = "Muestra por separado el consumo mensual y el límite de consultas y de recetas.")
+    @ApiResponse(responseCode = "200", description = "Cuotas de la cuenta",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = AiQuotaResponse.class)))
+    @ApiResponse(responseCode = "429", description = "RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<AiQuotaResponse> getQuota(@CurrentUser User user) {
         return ResponseEntity.ok(new AiQuotaResponse(
                 user.getAiQueriesUsed(),

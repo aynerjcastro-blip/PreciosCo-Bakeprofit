@@ -60,6 +60,7 @@ async function streamAi(path, payload, onChunk) {
         const body = await res.json().catch(() => null);
         const error = new Error(body?.message ?? body?.error ?? 'Error en el chat de IA');
         error.status = res.status;
+        error.code = body?.code;
         throw error;
     }
 
@@ -135,6 +136,7 @@ export async function sendAiMessage(payload) {
         const body = await res.json().catch(() => null);
         const error = new Error(body?.message ?? body?.error ?? 'Error en el chat de IA');
         error.status = res.status;
+        error.code = body?.code;
         throw error;
     }
     return res.json();
