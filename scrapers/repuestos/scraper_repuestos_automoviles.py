@@ -17,6 +17,11 @@ try:
 except ImportError:
     psycopg = None
 
+try:
+    import psycopg2
+except ImportError:
+    psycopg2 = None
+
 STORE_MAP = {
     16: {"nombre": "zona repuestera", "base": "https://zonarepuestera.com.co"},
     17: {"nombre": "autoplanet", "base": "https://www.autoplanet.com.co"},
@@ -335,9 +340,7 @@ def deduplicar_menor_precio(offers: list[dict]) -> list[dict]:
 
 
 def get_db_conn():
-    if psycopg is None:
-        raise RuntimeError("Falta instalar psycopg en scrapers/requirements.txt")
-    return psycopg.connect(
+    params = dict(
         host=os.environ["DB_HOST"],
         port=int(os.getenv("DB_PORT", "5432")),
         dbname=os.environ["DB_NAME"],
@@ -345,6 +348,11 @@ def get_db_conn():
         password=os.environ["DB_PASSWORD"],
         sslmode=os.getenv("DB_SSLMODE", "require"),
     )
+    if psycopg is not None:
+        return psycopg.connect(**params)
+    if psycopg2 is not None:
+        return psycopg2.connect(**params)
+    raise RuntimeError("No hay driver de PostgreSQL instalado (ni psycopg ni psycopg2)")
 
 
 def cargar_targets(conn, solo_tiendas: str) -> list[dict]:
