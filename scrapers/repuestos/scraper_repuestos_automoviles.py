@@ -336,15 +336,24 @@ def scrape_zona_repuestera(consulta: str, limite: int = 15) -> list[dict]:
         titulo = (p.get("name") or p.get("title") or "").strip()
         cod_erp = p.get("code")
         marca_heur, ref_heur = parsear_heuristica_zr(titulo, cod_erp)
-        raw_price = p.get("price") or p.get("sale_price") or p.get("precio")
+
+        raw_price = (
+            p.get("discounted_price")
+            or p.get("base_price")
+            or p.get("price")
+            or p.get("sale_price")
+            or p.get("precio")
+        )
         price = limpiar_precio(raw_price)
-        list_price = limpiar_precio(p.get("list_price") or p.get("regular_price")) or price
+        list_price = limpiar_precio(p.get("base_price") or p.get("list_price") or p.get("regular_price")) or price
         prod_id = p.get("id")
+
         if not titulo or price is None:
             print(
                 f"    [DIAG ZR term='{consulta}' #{idx}] name={titulo!r} "
-                f"raw_price={raw_price!r} keys={list(p.keys())[:10]}"
+                f"discounted_price={p.get('discounted_price')!r} base_price={p.get('base_price')!r}"
             )
+
         out.append({
             "name": titulo,
             "brand_raw": marca_heur,
@@ -352,7 +361,7 @@ def scrape_zona_repuestera(consulta: str, limite: int = 15) -> list[dict]:
             "price": price,
             "list_price": list_price,
             "product_url": f"{base}/products/{prod_id}/" if prod_id else f"{base}/products/?search={q}",
-            "image_url": p.get("image") or p.get("image_url"),
+            "image_url": p.get("photo_url") or p.get("image") or p.get("image_url"),
         })
     return out
 
