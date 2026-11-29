@@ -43,9 +43,11 @@ MARCAS_CONOCIDAS = (
     "MONROE", "KYB", "NGK", "DENSO", "FRAM", "MANN", "BREMBO", "TRW", "VALEO",
     "LUK", "SACHS", "MOBIL", "CASTROL", "SHELL", "MOTORCRAFT", "DELCO",
     "BEX-USA", "BEXUSA", "BEX USA", "SPIRAX", "SEVEN", "DGP", "MOBIS",
-    "PCY", "MKF","GABRIEL", "COFRE", "SPICER", "MOOG", "CTR", "GMB", "AISIN", "EXEDY",
-    "OSRAM", "PHILIPS", "NARVA", "GATES", "DAYCO", "CONTITECH", "SKF",
-    "INA", "FAG", "HIQ", "SANGSIN", "MAKOTO", "TOKICO", "KAYABA",
+    "PCY", "MKF", "PYC",
+    "SIMONIZ", "QOOL", "KAITEN",
+    "YOKOMITSU", "GAP", "YULIM", "JASANPARTS", "WURTEX", "YEHON", "GTI", "SUPI",
+    "ONNURI", "APC", "DRAPA", "KTC", "DONGIL",
+    "GMSGS", "GM", "FP", "DAC", "TCIC", "APK", "AUTOTOP", "PARTS MALL", "H&Q", "PC",
 )
 
 MODELOS_VEHICULO = {
@@ -141,13 +143,19 @@ def extraer_json_ld(soup: BeautifulSoup) -> dict:
     return {}
 
 
-def parsear_heuristica_zr(titulo: str, codigo_interno: str | None) -> tuple[str | None, str | None]:
-    up = sin_tildes(titulo or "").upper()
+def parsear_heuristica_zr(titulo: str, codigo_interno: str | None) -> tuple[str | None, str | None, str]:
+    up = re.sub(r"\s+", " ", sin_tildes(titulo or "").upper()).strip()
     marca = None
     for m in MARCAS_CONOCIDAS:
-        pat = rf"(?<![A-Z0-9]){re.escape(sin_tildes(m).upper())}(?![A-Z0-9])"
+        m_limpia = re.sub(r"\s+", " ", sin_tildes(m).upper()).strip()
+        pat = rf"(?<![A-Z0-9]){re.escape(m_limpia)}(?![A-Z0-9])"
         if re.search(pat, up):
-            marca = "ACDELCO" if m == "ACDEL" else ("BEX-USA" if m in ("BEXUSA", "BEX USA") else m)
+            if m_limpia == "ACDEL":
+                marca = "ACDELCO"
+            elif m_limpia in ("BEXUSA", "BEX USA"):
+                marca = "BEX-USA"
+            else:
+                marca = m_limpia
             break
 
     limpio = up
@@ -155,26 +163,30 @@ def parsear_heuristica_zr(titulo: str, codigo_interno: str | None) -> tuple[str 
         limpio = re.sub(rf"\b{re.escape(sin_tildes(ruido).upper())}\b", " ", limpio)
 
     refs_paren = re.findall(r"\(([A-Z0-9\-/]{3,25})\)", limpio)
-    ref_candidata = next(
-        (
-            r for r in refs_paren
-            if not re.match(r"^\d{1,2}-\d{1,2}$", r)
-            and "CM" not in r
-            and "MM" not in r
-            and normalizar_identidad(r) not in MODELOS_VEHICULO
-        ),
-        None,
+    candidatas_paren = [
+        r for r in refs_paren
+        if not re.match(r"^\d{1,2}-\d{1,2}$", r)
+        and "CM" not in r
+        and "MM" not in r
+        and normalizar_identidad(r) not in MODELOS_VEHICULO
+    ]
+    ref_candidata = next((r for r in candidatas_paren if re.search(r"\d", r)), None) or next(
+        iter(candidatas_paren), None
     )
+
     if not ref_candidata:
         for tok in re.findall(r"\b([A-Z]{1,4}\d{2,5}[A-Z0-9\-]*|\d{3,6}[A-Z]{1,3})\b", limpio):
             if normalizar_identidad(tok) not in MODELOS_VEHICULO:
                 ref_candidata = tok
                 break
 
-    if not ref_candidata and codigo_interno:
-        ref_candidata = str(codigo_interno)
+    if ref_candidata:
+        return marca, ref_candidata, "OEM_OR_MFG"
 
-    return marca, ref_candidata
+    if codigo_interno:
+        return marca, str(codigo_interno), "STORE_INTERNAL"
+
+    return marca, None, "NONE"
 
 
 def scrape_importadora(consulta: str, limite: int = 15) -> list[dict]:
@@ -200,6 +212,7 @@ def scrape_importadora(consulta: str, limite: int = 15) -> list[dict]:
             "name": (p.get("productName") or "").strip(),
             "brand_raw": p.get("brand"),
             "ref_raw": ref_raw,
+            "ref_source": "OEM_OR_MFG" if ref_raw else "NONE",
             "price": price,
             "list_price": list_price,
             "product_url": p.get("link") or urljoin(base, f"/{p.get('linkText', '')}/p"),
@@ -288,6 +301,7 @@ def scrape_autoplanet(consulta: str, limite: int = 8) -> list[dict]:
             if not ref_raw:
                 ref_raw = extraer_ref_autoplanet_ficha(sp, titulo)
 
+            ref_limpia = limpiar_sufijos_ref(ref_raw)
             price = limpiar_precio(jld.get("price"))
             if price is None:
                 p_el = sp.select_one("p.price ins .amount, p.price > .amount, .woocommerce-Price-amount")
@@ -297,7 +311,8 @@ def scrape_autoplanet(consulta: str, limite: int = 8) -> list[dict]:
             out.append({
                 "name": (titulo or "").strip(),
                 "brand_raw": marca,
-                "ref_raw": limpiar_sufijos_ref(ref_raw),
+                "ref_raw": ref_limpia,
+                "ref_source": "OEM_OR_MFG" if ref_limpia else "NONE",
                 "price": price,
                 "list_price": price,
                 "product_url": u,
@@ -332,7 +347,7 @@ def scrape_zona_repuestera(consulta: str, limite: int = 15) -> list[dict]:
             continue
         titulo = (p.get("name") or p.get("title") or "").strip()
         cod_erp = p.get("code")
-        marca_heur, ref_heur = parsear_heuristica_zr(titulo, cod_erp)
+        marca_heur, ref_heur, ref_src = parsear_heuristica_zr(titulo, cod_erp)
 
         raw_price = (
             p.get("discounted_price")
@@ -349,6 +364,7 @@ def scrape_zona_repuestera(consulta: str, limite: int = 15) -> list[dict]:
             "name": titulo,
             "brand_raw": marca_heur,
             "ref_raw": limpiar_sufijos_ref(ref_heur),
+            "ref_source": ref_src,
             "price": price,
             "list_price": list_price,
             "product_url": f"{base}/products/{prod_id}/" if prod_id else f"{base}/products/?search={q}",
@@ -551,6 +567,7 @@ def main():
             for it in items:
                 marca_norm = normalizar_marca(it.get("brand_raw")) or None
                 ref_norm = normalizar_identidad(it.get("ref_raw")) or None
+                ref_src = it.get("ref_source") or ("OEM_OR_MFG" if ref_norm else "NONE")
                 raw_offers.append({
                     "store_id": sid,
                     "scrape_target_id": t.get("id"),
@@ -565,7 +582,7 @@ def main():
                     "unit_base": t.get("unit_base") or "UN",
                     "scraped_at": now_dt,
                     "status": "PENDING",
-                    "reason": f"ref_raw={it.get('ref_raw') or ''}",
+                    "reason": f"ref_raw={it.get('ref_raw') or ''}|src={ref_src}",
                     "processed_at": None,
                     "run_id": run_id,
                     "store_sku": ref_norm,
