@@ -43,6 +43,7 @@ MARCAS_CONOCIDAS = (
     "MONROE", "KYB", "NGK", "DENSO", "FRAM", "MANN", "BREMBO", "TRW", "VALEO",
     "LUK", "SACHS", "MOBIL", "CASTROL", "SHELL", "MOTORCRAFT", "DELCO",
     "BEX-USA", "BEXUSA", "BEX USA", "SPIRAX", "SEVEN", "DGP", "MOBIS",
+    "PCY", "MKF",
 )
 
 MODELOS_VEHICULO = {
@@ -205,8 +206,7 @@ def scrape_importadora(consulta: str, limite: int = 15) -> list[dict]:
     return out
 
 
-def extraer_ref_autoplanet_ficha(sp: BeautifulSoup, titulo: str, url: str) -> str | None:
-    # 1. Atributos / tablas / líneas tipo "Referencia:" o "Código:" o "OEM:"
+def extraer_ref_autoplanet_ficha(sp: BeautifulSoup, titulo: str) -> str | None:
     texto_ficha = sp.get_text("\n")
     m_etiqueta = re.search(
         r"(?<![A-Z0-9ÁÉÍÓÚÑ])(?:REF(?:ERENCIA)?|COD(?:IGO)?|MPN|OEM|PART(?:E)?\s*(?:NO|N°|#)?)\s*[:#]\s*([A-Z0-9\-/\.]{3,25})",
@@ -217,7 +217,6 @@ def extraer_ref_autoplanet_ficha(sp: BeautifulSoup, titulo: str, url: str) -> st
         if cand and normalizar_identidad(cand) not in MODELOS_VEHICULO:
             return cand
 
-    # 2. Patrones de referencia en título o descripción
     for fuente in (titulo, texto_ficha):
         if not fuente:
             continue
@@ -231,10 +230,6 @@ def extraer_ref_autoplanet_ficha(sp: BeautifulSoup, titulo: str, url: str) -> st
             if cand and normalizar_identidad(cand) not in MODELOS_VEHICULO:
                 return cand
 
-    # 3. Fallback limpio desde el slug de la URL para que tenga identidad de tienda
-    slug = urlparse(url).path.strip("/")
-    if slug:
-        return f"AP_{normalizar_identidad(slug)[:80]}"
     return None
 
 
@@ -289,7 +284,7 @@ def scrape_autoplanet(consulta: str, limite: int = 8) -> list[dict]:
                     ref_raw = sku_el.get_text(strip=True)
 
             if not ref_raw:
-                ref_raw = extraer_ref_autoplanet_ficha(sp, titulo, u)
+                ref_raw = extraer_ref_autoplanet_ficha(sp, titulo)
 
             price = limpiar_precio(jld.get("price"))
             if price is None:
@@ -330,7 +325,7 @@ def scrape_zona_repuestera(consulta: str, limite: int = 15) -> list[dict]:
     )
 
     out = []
-    for idx, p in enumerate(raw_items[:limite]):
+    for p in raw_items[:limite]:
         if not isinstance(p, dict):
             continue
         titulo = (p.get("name") or p.get("title") or "").strip()
@@ -347,12 +342,6 @@ def scrape_zona_repuestera(consulta: str, limite: int = 15) -> list[dict]:
         price = limpiar_precio(raw_price)
         list_price = limpiar_precio(p.get("base_price") or p.get("list_price") or p.get("regular_price")) or price
         prod_id = p.get("id")
-
-        if not titulo or price is None:
-            print(
-                f"    [DIAG ZR term='{consulta}' #{idx}] name={titulo!r} "
-                f"discounted_price={p.get('discounted_price')!r} base_price={p.get('base_price')!r}"
-            )
 
         out.append({
             "name": titulo,
