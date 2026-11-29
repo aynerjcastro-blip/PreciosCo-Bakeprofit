@@ -1,0 +1,28 @@
+$kind: http-request
+name: GET Mi plan - Con sesión
+description: Consulta el plan y consumo actual con el JWT de una cuenta USER.
+url: "{{baseUrl}}/api/account/plan"
+method: GET
+headers:
+  - key: Authorization
+    value: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Devuelve 200 con plan, consumo y límites sin caché", () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.headers.get("Cache-Control")).to.include("no-store");
+        const plan = pm.response.json();
+        pm.expect(plan.plan).to.be.oneOf(["FREE", "PREMIUM"]);
+        for (const monthly of [plan.aiQueries, plan.recipeQueries]) {
+          pm.expect(monthly).to.include.keys("used", "limit", "resetAt");
+          pm.expect(monthly.used).to.be.a("number").and.at.least(0);
+          pm.expect(monthly.limit === null || Number.isInteger(monthly.limit)).to.equal(true);
+          pm.expect(monthly.resetAt === null || Number.isFinite(Date.parse(monthly.resetAt))).to.equal(true);
+        }
+        pm.expect(plan.follows.used).to.be.a("number").and.at.least(0);
+        pm.expect(plan.follows.limit === null || Number.isInteger(plan.follows.limit)).to.equal(true);
+        pm.expect(plan.maxMessageChars === null || Number.isInteger(plan.maxMessageChars)).to.equal(true);
+      });
+order: 5000

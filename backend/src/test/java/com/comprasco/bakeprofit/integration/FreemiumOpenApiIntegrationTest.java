@@ -45,6 +45,13 @@ class FreemiumOpenApiIntegrationTest {
         assertThat(quota.path("429").path("description").asString())
             .contains("RATE_LIMITED").doesNotContain("AI_QUOTA_EXCEEDED");
 
+        JsonNode accountPlan = protectedResponses(paths, "/api/account/plan", "get");
+        assertThat(accountPlan.path("200").path("headers").has("Cache-Control")).isTrue();
+        for (String status : List.of("401", "403", "404", "429")) {
+            assertErrorSchema(accountPlan.path(status));
+        }
+        assertThat(accountPlan.path("429").path("description").asString()).contains("RATE_LIMITED");
+
         JsonNode create = protectedResponses(paths, "/api/follows", "post");
         assertThat(create.path("403").path("description").asString()).contains("PLAN_LIMIT_REACHED");
         assertErrorSchema(create.path("403"));
