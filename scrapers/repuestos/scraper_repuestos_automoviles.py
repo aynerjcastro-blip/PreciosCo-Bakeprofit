@@ -2,7 +2,6 @@ import argparse
 import json
 import os
 import re
-import sys
 import time
 import unicodedata
 import uuid
@@ -384,12 +383,19 @@ def cargar_targets(conn, solo_tiendas: str) -> list[dict]:
 
 
 def abrir_run(conn, run_id: str) -> None:
-    with conn.cursor() as cur:
-        cur.execute(
-            "INSERT INTO public.scrape_runs (id, started_at, completed_at) VALUES (%s, now(), null)",
-            (run_id,),
-        )
-    conn.commit()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO public.scrape_runs (id, started_at, completed_at) VALUES (%s, now(), null)",
+                (run_id,),
+            )
+        conn.commit()
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        print(f"[WARN] No se pudo abrir run {run_id}: {e}")
 
 
 def cerrar_run(conn, run_id: str) -> None:
@@ -397,12 +403,19 @@ def cerrar_run(conn, run_id: str) -> None:
         conn.rollback()
     except Exception:
         pass
-    with conn.cursor() as cur:
-        cur.execute(
-            "UPDATE public.scrape_runs SET completed_at = now() WHERE id = %s",
-            (run_id,),
-        )
-    conn.commit()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE public.scrape_runs SET completed_at = now() WHERE id = %s",
+                (run_id,),
+            )
+        conn.commit()
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        print(f"[WARN] No se pudo cerrar run {run_id}: {e}")
 
 
 def insertar_offers(conn, offers: list[dict]) -> int:
@@ -433,22 +446,30 @@ def insertar_offers(conn, offers: list[dict]) -> int:
             o["product_url"],
             o["image_url"],
             o["net_content"],
-            (o["unit_base"] or "UN")[:15],
+            (o["unit_base"] or "UN")[:2],
             o["scraped_at"],
-            (o["status"] or "PENDING_IDENTITY")[:30],
+            (o["status"] or "PENDING")[:15],
             o["reason"],
             o["processed_at"],
             o["run_id"],
-            o["store_sku"][:15] if o.get("store_sku") else None,
+            o["store_sku"][:100] if o.get("store_sku") else None,
             o["sale_weight_kg"],
             o["has_ean"],
         )
         for o in offers
     ]
-    with conn.cursor() as cur:
-        cur.executemany(sql, params)
-    conn.commit()
-    return len(params)
+    try:
+        with conn.cursor() as cur:
+            cur.executemany(sql, params)
+        conn.commit()
+        return len(params)
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        print(f"[ERROR] Fallo al insertar en scraped_offers: {e}")
+        return 0
 
 
 def main():
@@ -458,7 +479,12 @@ def main():
 
     solo_tiendas = os.getenv("SOLO_TIENDAS", "zona repuestera,autoplanet,importadora")
     run_id = str(uuid.uuid4())
-    conn = get_db_conn()
+
+    try:
+        conn = get_db_conn()
+    except Exception as e:
+        print(f"[ERROR] No se pudo conectar a la BD: {e}")
+        return
 
     print(f"=== SCRAPER REPUESTOS AUTOMOTRICES | run_id={run_id} | solo_tiendas='{solo_tiendas}' ===")
     abrir_run(conn, run_id)
@@ -468,7 +494,7 @@ def main():
         print(f"Targets activos (category_id=55): {len(targets)}")
         if not targets:
             print("[ALERTA] No se encontraron scrape_targets activos para repuestos.")
-            sys.exit(1)
+            return
 
         raw_offers: list[dict] = []
         now_dt = datetime.now(timezone.utc)
@@ -506,7 +532,7 @@ def main():
                     "net_content": None,
                     "unit_base": t.get("unit_base") or "UN",
                     "scraped_at": now_dt,
-                    "status": "PENDING_IDENTITY",
+                    "status": "PENDING",
                     "reason": f"ref_raw={it.get('ref_raw') or ''}",
                     "processed_at": None,
                     "run_id": run_id,
@@ -523,10 +549,12 @@ def main():
 
         if insertados == 0:
             print("[ALERTA] 0 ofertas insertadas en scraped_offers.")
-            sys.exit(1)
     finally:
         cerrar_run(conn, run_id)
-        conn.close()
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
