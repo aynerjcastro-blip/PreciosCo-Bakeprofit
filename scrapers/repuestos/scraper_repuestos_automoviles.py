@@ -205,6 +205,39 @@ def scrape_importadora(consulta: str, limite: int = 15) -> list[dict]:
     return out
 
 
+def extraer_ref_autoplanet_ficha(sp: BeautifulSoup, titulo: str, url: str) -> str | None:
+    # 1. Atributos / tablas / líneas tipo "Referencia:" o "Código:" o "OEM:"
+    texto_ficha = sp.get_text("\n")
+    m_etiqueta = re.search(
+        r"(?<![A-Z0-9ÁÉÍÓÚÑ])(?:REF(?:ERENCIA)?|COD(?:IGO)?|MPN|OEM|PART(?:E)?\s*(?:NO|N°|#)?)\s*[:#]\s*([A-Z0-9\-/\.]{3,25})",
+        sin_tildes(texto_ficha).upper(),
+    )
+    if m_etiqueta:
+        cand = limpiar_sufijos_ref(m_etiqueta.group(1))
+        if cand and normalizar_identidad(cand) not in MODELOS_VEHICULO:
+            return cand
+
+    # 2. Patrones de referencia en título o descripción
+    for fuente in (titulo, texto_ficha):
+        if not fuente:
+            continue
+        up = sin_tildes(fuente).upper()
+        m_ref = re.search(
+            r"\b(?:AMS\s*\d{3}\.\d{3}|W\d{3,4}/\d{1,3}|OC\d{2,4}|HU\d{2,5}/\d{1,2}|GDB\d{3,5}|D\d{3,4}[A-Z]?|[A-Z]{1,4}\d{2,5}[A-Z0-9\-]*)\b",
+            up,
+        )
+        if m_ref:
+            cand = limpiar_sufijos_ref(re.sub(r"\s+", " ", m_ref.group(0)))
+            if cand and normalizar_identidad(cand) not in MODELOS_VEHICULO:
+                return cand
+
+    # 3. Fallback limpio desde el slug de la URL para que tenga identidad de tienda
+    slug = urlparse(url).path.strip("/")
+    if slug:
+        return f"AP_{normalizar_identidad(slug)[:80]}"
+    return None
+
+
 def scrape_autoplanet(consulta: str, limite: int = 8) -> list[dict]:
     base = STORE_MAP[17]["base"]
     search_url = f"{base}/?s={quote_plus(sin_tildes(consulta))}&post_type=product"
@@ -255,15 +288,8 @@ def scrape_autoplanet(consulta: str, limite: int = 8) -> list[dict]:
                 if sku_el and sku_el.get_text(strip=True):
                     ref_raw = sku_el.get_text(strip=True)
 
-            if not ref_raw and titulo:
-                m_ref = re.search(
-                    r"\b(?:AMS\s*\d{3}\.\d{3}|[A-Z]{1,4}\d{2,5}[A-Z0-9\-]*)\b",
-                    sin_tildes(titulo).upper(),
-                )
-                if m_ref:
-                    cand = re.sub(r"\s+", " ", m_ref.group(0)).strip()
-                    if normalizar_identidad(cand) not in MODELOS_VEHICULO:
-                        ref_raw = cand
+            if not ref_raw:
+                ref_raw = extraer_ref_autoplanet_ficha(sp, titulo, u)
 
             price = limpiar_precio(jld.get("price"))
             if price is None:
@@ -304,15 +330,21 @@ def scrape_zona_repuestera(consulta: str, limite: int = 15) -> list[dict]:
     )
 
     out = []
-    for p in raw_items[:limite]:
+    for idx, p in enumerate(raw_items[:limite]):
         if not isinstance(p, dict):
             continue
         titulo = (p.get("name") or p.get("title") or "").strip()
         cod_erp = p.get("code")
         marca_heur, ref_heur = parsear_heuristica_zr(titulo, cod_erp)
-        price = limpiar_precio(p.get("price") or p.get("sale_price") or p.get("precio"))
+        raw_price = p.get("price") or p.get("sale_price") or p.get("precio")
+        price = limpiar_precio(raw_price)
         list_price = limpiar_precio(p.get("list_price") or p.get("regular_price")) or price
         prod_id = p.get("id")
+        if not titulo or price is None:
+            print(
+                f"    [DIAG ZR term='{consulta}' #{idx}] name={titulo!r} "
+                f"raw_price={raw_price!r} keys={list(p.keys())[:10]}"
+            )
         out.append({
             "name": titulo,
             "brand_raw": marca_heur,
