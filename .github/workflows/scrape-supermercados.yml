@@ -99,7 +99,7 @@ jobs:
           SIN_TAMANO_PATH: sin_tamano_facial.csv
         run: python scraper_cuidado_facial.py
 
-      - name: Correr scraper de repuestos
+      - name: Correr scraper de repuestos automotrices
         if: >-
           ${{ !cancelled() && (
           contains(github.event.inputs.tiendas, 'zona repuestera') ||
@@ -115,7 +115,7 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_SSLMODE: require
           SOLO_TIENDAS: ${{ github.event.inputs.tiendas || 'zona repuestera,autoplanet,importadora' }}
-        run: python scraper_repuestos.py
+        run: python scraper_repuestos_automoviles.py
 
       - name: Subir descartados y sin tamaño
         if: always()
