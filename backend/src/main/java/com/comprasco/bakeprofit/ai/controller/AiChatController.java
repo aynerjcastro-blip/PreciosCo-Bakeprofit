@@ -17,6 +17,7 @@ import com.comprasco.bakeprofit.ai.dto.AiChatResponse;
 import com.comprasco.bakeprofit.ai.dto.AiQuotaResponse;
 import com.comprasco.bakeprofit.ai.exception.AiEmptyResponseException;
 import com.comprasco.bakeprofit.ai.exception.AiProviderException;
+import com.comprasco.bakeprofit.ai.facial.FacialAdvisorService;
 import com.comprasco.bakeprofit.ai.service.AiChatService;
 import com.comprasco.bakeprofit.ai.service.AiChatService.ClientGoneException;
 import com.comprasco.bakeprofit.ai.service.AiChatService.PreparedChat;
@@ -72,13 +73,49 @@ public class AiChatController {
 
     private final AiChatService aiChatService;
     private final AiQuotaService quotaService;
+    private final FacialAdvisorService facialAdvisorService;
     private final ObjectMapper objectMapper;
 
     public AiChatController(AiChatService aiChatService,
-            AiQuotaService quotaService) {
+            AiQuotaService quotaService,
+            FacialAdvisorService facialAdvisorService) {
         this.aiChatService = aiChatService;
         this.quotaService = quotaService;
+        this.facialAdvisorService = facialAdvisorService;
         this.objectMapper = new ObjectMapper();
+    }
+
+    /**
+     * Recomendaciones de cuidado facial según tipo de piel, necesidades y
+     * presupuesto, con streaming SSE (HU-40, RF32).
+     *
+     * <p>
+     * El usuario escribe en texto libre ("piel grasa con acné, máximo 60 mil").
+     * Gasta 1 consulta de la cuota normal; si falta el tipo de piel, se pregunta
+     * y no se cobra. El presupuesto (por producto) lo filtra el backend; el
+     * evento {@code done} trae las opciones por tipo de producto
+     * ({@link com.comprasco.bakeprofit.ai.dto.AiFacialResponse}) y el aviso de
+     * orientación, que también llega al final del texto. El campo
+     * {@code section} se ignora.
+     * </p>
+     */
+    @PostMapping("/cuidado-facial")
+    @Operation(summary = "Recomendar productos de cuidado facial por tipo de piel, necesidades y presupuesto (streaming SSE)",
+        description = "Usa el cupo de consultas y devuelve la consulta reservada si falta el tipo de piel.")
+    @ApiResponse(responseCode = "200", description = "Eventos SSE de la recomendación",
+        content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "El proveedor no pudo extraer el perfil de piel.")
+    public void cuidadoFacial(
+            @CurrentUser User user,
+            @Valid @RequestBody AiChatRequest request,
+            HttpServletResponse response) throws IOException, InterruptedException {
+
+        PreparedChat prepared = facialAdvisorService.prepare(request, user);
+        streamTo(response, prepared);
     }
 
     /**

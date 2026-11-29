@@ -38,7 +38,7 @@ class PlanAccessIntegrationTest {
 
     @Transactional
     @ParameterizedTest
-    @CsvSource({"chat,20,0", "supermercados/receta,0,10"})
+    @CsvSource({"chat,20,0", "cuidado-facial,20,0", "supermercados/receta,0,10"})
     void monthlyAllowanceHasItsOwnErrorCode(String route, int queries, int recipes) throws Exception {
         String email = UUID.randomUUID() + "@example.test";
         jdbc.update("""
@@ -59,6 +59,7 @@ class PlanAccessIntegrationTest {
     @CsvSource({
         "POST, /api/ai/chat",
         "POST, /api/ai/chat/stream",
+        "POST, /api/ai/cuidado-facial",
         "POST, /api/ai/supermercados/cotizar",
         "POST, /api/ai/supermercados/receta",
         "GET, /api/ai/quota",

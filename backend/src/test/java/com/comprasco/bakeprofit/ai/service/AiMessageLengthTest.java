@@ -11,6 +11,10 @@ import com.comprasco.bakeprofit.ai.client.GeminiClient;
 import com.comprasco.bakeprofit.ai.context.CatalogContextLoader;
 import com.comprasco.bakeprofit.ai.dto.AiChatRequest;
 import com.comprasco.bakeprofit.ai.exception.AiMessageTooLongException;
+import com.comprasco.bakeprofit.ai.facial.FacialAdvisorService;
+import com.comprasco.bakeprofit.ai.facial.FacialProductFinder;
+import com.comprasco.bakeprofit.ai.facial.SkinProfile;
+import com.comprasco.bakeprofit.ai.facial.SkinProfileExtractor;
 import com.comprasco.bakeprofit.ai.recipe.ExtractedRecipe;
 import com.comprasco.bakeprofit.ai.recipe.RecipeExtractor;
 import com.comprasco.bakeprofit.ai.recipe.RecipeIngredientMatcher;
@@ -18,25 +22,30 @@ import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
 
 class AiMessageLengthTest {
-    enum Flow { CHAT, STREAM, QUOTE, RECIPE }
+    enum Flow { CHAT, STREAM, QUOTE, RECIPE, FACIAL }
 
     private final GeminiClient gemini = mock(GeminiClient.class);
     private final RecipeExtractor recipes = mock(RecipeExtractor.class);
     private final AiQuotaService quota = mock(AiQuotaService.class);
     private final CatalogContextLoader catalog = mock(CatalogContextLoader.class);
+    private final AiRequestMessages messages = new AiRequestMessages(200);
+    private final SkinProfileExtractor profiles = mock(SkinProfileExtractor.class);
+    private final FacialAdvisorService facial = new FacialAdvisorService(quota, profiles, mock(FacialProductFinder.class), messages);
     private final AiChatService service = new AiChatService(catalog, gemini,
-        quota, recipes, mock(RecipeIngredientMatcher.class), 200);
+        quota, recipes, mock(RecipeIngredientMatcher.class), messages);
     private final User user = new User();
 
     private void send(Flow flow, String message, List<AiChatRequest.Turn> history) throws Exception {
         var request = new AiChatRequest("supermercados", message, history);
         when(catalog.loadForSection("supermercados")).thenReturn("Arroz");
         when(recipes.extract(any())).thenReturn(new ExtractedRecipe(true, "ajiaco", 1, List.of()));
+        when(profiles.extract(any())).thenReturn(new SkinProfile(true, "seca", List.of(), null, List.of()));
         switch (flow) {
             case CHAT -> service.chat(request, user);
             case STREAM -> service.stream(service.prepareChat(request, user), chunk -> {});
             case QUOTE -> service.stream(service.prepareCotizacion(request, user), chunk -> {});
             case RECIPE -> service.stream(service.prepareReceta(request, user), chunk -> {});
+            case FACIAL -> service.stream(facial.prepare(request, user), chunk -> {});
         }
     }
 
@@ -61,7 +70,7 @@ class AiMessageLengthTest {
             new AiChatRequest.Turn("assistant", "b "));
         assertThatThrownBy(() -> send(flow, "b".repeat(101), history))
             .isInstanceOf(AiMessageTooLongException.class);
-        verifyNoInteractions(gemini, recipes, quota);
+        verifyNoInteractions(gemini, recipes, profiles, quota);
     }
 
     @ParameterizedTest @EnumSource(Flow.class)

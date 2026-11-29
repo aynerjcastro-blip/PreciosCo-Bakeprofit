@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.comprasco.bakeprofit.ai.client.GeminiClient;
@@ -17,12 +16,12 @@ import com.comprasco.bakeprofit.ai.dto.AiMessage;
 import com.comprasco.bakeprofit.ai.dto.AiRecipeResponse;
 import com.comprasco.bakeprofit.ai.exception.AiInvalidRequestException;
 import com.comprasco.bakeprofit.ai.exception.AiMessageTooLongException;
+import com.comprasco.bakeprofit.ai.pharmacy.PharmacySection;
 import com.comprasco.bakeprofit.ai.prompt.SectionPrompt;
 import com.comprasco.bakeprofit.ai.recipe.ExtractedRecipe;
 import com.comprasco.bakeprofit.ai.recipe.MatchedIngredient;
 import com.comprasco.bakeprofit.ai.recipe.RecipeExtractor;
 import com.comprasco.bakeprofit.ai.recipe.RecipeIngredientMatcher;
-import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.price.dto.CatalogOfferRow;
 
@@ -40,7 +39,7 @@ import com.comprasco.bakeprofit.price.dto.CatalogOfferRow;
 @Service
 public class AiChatService {
 
-    private final int freeMessageMaxChars;
+    private final AiRequestMessages requestMessages;
 
     private final CatalogContextLoader catalogLoader;
     private final GeminiClient geminiClient;
@@ -53,8 +52,8 @@ public class AiChatService {
             AiQuotaService quotaService,
             RecipeExtractor recipeExtractor,
             RecipeIngredientMatcher ingredientMatcher,
-            @Value("${app.ai-quota.free-message-max-chars}") int freeMessageMaxChars) {
-        this.freeMessageMaxChars = freeMessageMaxChars;
+            AiRequestMessages requestMessages) {
+        this.requestMessages = requestMessages;
         this.catalogLoader = catalogLoader;
         this.geminiClient = geminiClient;
         this.quotaService = quotaService;
@@ -67,9 +66,19 @@ public class AiChatService {
      *
      * @param donePayload lo que se envía en el evento {@code done} al terminar
      * @param refund      devuelve la cuota reservada si Gemini falla
+     * @param trailer     texto que el backend agrega SIEMPRE al final de la
+     *                    respuesta, sin depender del modelo (aviso de droguería,
+     *                    RN-33, o de cuidado facial, RN-17); null si no hay
+     * @param directReply respuesta fija que se envía SIN llamar a Gemini (p. ej.
+     *                    preguntar el tipo de piel); null para la ruta normal
      */
     public record PreparedChat(String systemPrompt, List<AiMessage> messages, Object donePayload,
-            Runnable refund) {
+            Runnable refund, String trailer, String directReply) {
+
+        public PreparedChat(String systemPrompt, List<AiMessage> messages, Object donePayload,
+                Runnable refund, String trailer) {
+            this(systemPrompt, messages, donePayload, refund, trailer, null);
+        }
     }
 
     /**
@@ -79,8 +88,11 @@ public class AiChatService {
         PreparedChat prepared = prepareChat(request, user);
         try {
             String reply = geminiClient.chat(prepared.systemPrompt(), prepared.messages());
+            if (prepared.trailer() != null) {
+                reply = reply + "\n\n" + prepared.trailer();
+            }
             AiChatResponse q = (AiChatResponse) prepared.donePayload();
-            return new AiChatResponse(reply, q.queriesUsed(), q.queriesLimit(), q.plan());
+            return new AiChatResponse(reply, q.queriesUsed(), q.queriesLimit(), q.plan(), q.disclaimer());
         } catch (Exception e) {
             prepared.refund().run();
             throw e;
@@ -98,10 +110,11 @@ public class AiChatService {
         if (request.section() == null || request.section().isBlank()) {
             throw new AiInvalidRequestException("La sección es obligatoria");
         }
-        List<AiMessage> messages = validatedMessages(request, user);
+        List<AiMessage> messages = requestMessages.forPlan(request, user.getPlan());
         String catalogText = catalogLoader.loadForSection(request.section());
         String systemPrompt = SectionPrompt.build(request.section(), catalogText);
-        return reserveQuery(systemPrompt, messages, user);
+        String disclaimer = PharmacySection.SLUG.equals(request.section()) ? PharmacySection.DISCLAIMER : null;
+        return reserveQuery(systemPrompt, messages, user, disclaimer);
     }
 
     /**
@@ -111,7 +124,7 @@ public class AiChatService {
      * @throws AiMessageTooLongException si el mensaje completo supera el límite del plan FREE (RF60)
      */
     public PreparedChat prepareCotizacion(AiChatRequest request, User user) {
-        List<AiMessage> messages = validatedMessages(request, user);
+        List<AiMessage> messages = requestMessages.forPlan(request, user.getPlan());
         String catalogText = catalogLoader.loadForSection("supermercados");
         String systemPrompt = SectionPrompt.buildCotizacion(catalogText);
         return reserveQuery(systemPrompt, messages, user);
@@ -134,7 +147,7 @@ public class AiChatService {
      * @throws AiInvalidRequestException si el mensaje no pide un plato
      */
     public PreparedChat prepareReceta(AiChatRequest request, User user) throws IOException, InterruptedException {
-        List<AiMessage> messages = validatedMessages(request, user);
+        List<AiMessage> messages = requestMessages.forPlan(request, user.getPlan());
         int used = quotaService.consumeRecipe(user); // primero: la extracción ya consume Gemini
         Runnable refund = () -> quotaService.refundRecipe(user);
         try {
@@ -148,7 +161,7 @@ public class AiChatService {
 
             String systemPrompt = SectionPrompt.buildReceta(recipe.dish(), servings, availabilityText(matched));
             AiRecipeResponse done = recipeDone(used, user, recipe.dish(), servings, matched);
-            return new PreparedChat(systemPrompt, messages, done, refund);
+            return new PreparedChat(systemPrompt, messages, done, refund, null);
         } catch (Exception e) {
             refund.run();
             throw e;
@@ -164,6 +177,14 @@ public class AiChatService {
      */
     public Object stream(PreparedChat prepared, Consumer<String> onChunk)
             throws IOException, InterruptedException {
+        if (prepared.directReply() != null) {
+            // Respuesta fija (no se llama a Gemini ni se cobra; la cuota ya se devolvió al preparar)
+            onChunk.accept(prepared.directReply());
+            if (prepared.trailer() != null) {
+                onChunk.accept("\n\n" + prepared.trailer());
+            }
+            return prepared.donePayload();
+        }
         try {
             geminiClient.chatStream(prepared.systemPrompt(), prepared.messages(), onChunk);
         } catch (ClientGoneException e) {
@@ -171,6 +192,10 @@ public class AiChatService {
         } catch (Exception e) {
             prepared.refund().run();
             throw e;
+        }
+        // Aviso obligatorio (RN-33): lo escribe el backend aunque el modelo no recomiende nada
+        if (prepared.trailer() != null) {
+            onChunk.accept("\n\n" + prepared.trailer());
         }
         return prepared.donePayload();
     }
@@ -185,9 +210,15 @@ public class AiChatService {
     // ── Helpers ───────────────────────────────────────────
 
     private PreparedChat reserveQuery(String systemPrompt, List<AiMessage> messages, User user) {
+        return reserveQuery(systemPrompt, messages, user, null);
+    }
+
+    private PreparedChat reserveQuery(String systemPrompt, List<AiMessage> messages, User user,
+            String disclaimer) {
         int used = quotaService.consume(user); // último paso: si algo antes falla, no se cobra
-        AiChatResponse quotaInfo = new AiChatResponse("", used, quotaService.limitFor(user), user.getPlan().name());
-        return new PreparedChat(systemPrompt, messages, quotaInfo, () -> quotaService.refund(user));
+        AiChatResponse quotaInfo = new AiChatResponse("", used, quotaService.limitFor(user),
+                user.getPlan().name(), disclaimer);
+        return new PreparedChat(systemPrompt, messages, quotaInfo, () -> quotaService.refund(user), disclaimer);
     }
 
     /** Una línea por ingrediente con la disponibilidad ya verificada, para el prompt. */
@@ -229,29 +260,5 @@ public class AiChatService {
         }
         return new AiRecipeResponse(used, quotaService.recipeLimitFor(user), user.getPlan().name(),
                 dish, servings, ingredients, total);
-    }
-
-    private List<AiMessage> validatedMessages(AiChatRequest request, User user) {
-        List<AiMessage> messages = new ArrayList<>();
-
-        if (request.history() != null) {
-            for (AiChatRequest.Turn turn : request.history()) {
-                // El DTO ya garantiza role ∈ {user, assistant}
-                String geminiRole = "assistant".equals(turn.role()) ? "model" : "user";
-                messages.add(AiMessage.of(geminiRole, turn.content()));
-            }
-        }
-
-        messages.add(AiMessage.of("user", request.message()));
-        if (user.getPlan() == Plan.FREE) {
-            StringBuilder text = new StringBuilder();
-            messages.forEach(message -> message.parts().forEach(text::append));
-            String complete = text.toString().strip();
-            int length = complete.codePointCount(0, complete.length());
-            if (length > freeMessageMaxChars) {
-                throw new AiMessageTooLongException(length, freeMessageMaxChars);
-            }
-        }
-        return messages;
     }
 }

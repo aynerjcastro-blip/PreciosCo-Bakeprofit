@@ -33,7 +33,7 @@ class FreemiumOpenApiIntegrationTest {
         JsonNode document = mapper.readTree(response.body());
         JsonNode paths = document.path("paths");
 
-        for (String path : List.of("/api/ai/chat", "/api/ai/chat/stream",
+        for (String path : List.of("/api/ai/chat", "/api/ai/chat/stream", "/api/ai/cuidado-facial",
                 "/api/ai/supermercados/cotizar", "/api/ai/supermercados/receta")) {
             JsonNode responses = protectedResponses(paths, path, "post");
             assertThat(responses.has("400")).as(path).isTrue();
