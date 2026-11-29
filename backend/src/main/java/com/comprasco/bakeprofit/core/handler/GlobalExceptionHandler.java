@@ -1,5 +1,11 @@
 package com.comprasco.bakeprofit.core.handler;
 
+import com.comprasco.bakeprofit.ai.exception.AiEmptyResponseException;
+import com.comprasco.bakeprofit.ai.exception.AiInvalidRequestException;
+import com.comprasco.bakeprofit.ai.exception.AiMessageTooLongException;
+import com.comprasco.bakeprofit.ai.exception.AiProviderException;
+import com.comprasco.bakeprofit.ai.exception.AiQuotaExceededException;
+import com.comprasco.bakeprofit.ai.exception.AiRecipeQuotaExceededException;
 import com.comprasco.bakeprofit.auth.exception.AccountLockedException;
 import com.comprasco.bakeprofit.auth.exception.EmailAlreadyExistsException;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
@@ -27,6 +33,11 @@ import com.comprasco.bakeprofit.review.exception.ReviewNotAllowedException;
 import com.comprasco.bakeprofit.review.exception.ReviewNotFoundException;
 import com.comprasco.bakeprofit.store.exception.StoreAlreadyExistsException;
 import com.comprasco.bakeprofit.store.exception.StoreNotFoundException;
+import com.comprasco.bakeprofit.subscription.exception.CheckoutGatewayException;
+import com.comprasco.bakeprofit.subscription.exception.InvalidWebhookNotificationException;
+import com.comprasco.bakeprofit.subscription.exception.InvalidWebhookSignatureException;
+import com.comprasco.bakeprofit.subscription.exception.PremiumAlreadyActiveException;
+import com.comprasco.bakeprofit.subscription.exception.WebhookGatewayException;
 
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -42,7 +53,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -63,6 +73,33 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
         private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+        @ExceptionHandler({CheckoutGatewayException.class, WebhookGatewayException.class})
+        public ResponseEntity<ErrorResponse> handlePaymentGatewayError(RuntimeException ex, HttpServletRequest request) {
+                return paymentError(HttpStatus.BAD_GATEWAY, ex.getMessage(), request);
+        }
+
+        @ExceptionHandler(PremiumAlreadyActiveException.class)
+        public ResponseEntity<ErrorResponse> handlePremiumAlreadyActive(
+                        PremiumAlreadyActiveException ex, HttpServletRequest request) {
+                return paymentError(HttpStatus.CONFLICT, ex.getMessage(), request);
+        }
+
+        @ExceptionHandler(InvalidWebhookNotificationException.class)
+        public ResponseEntity<ErrorResponse> handleInvalidWebhookNotification(
+                        InvalidWebhookNotificationException ex, HttpServletRequest request) {
+                return paymentError(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+        }
+
+        @ExceptionHandler(InvalidWebhookSignatureException.class)
+        public ResponseEntity<ErrorResponse> handleInvalidWebhookSignature(
+                        InvalidWebhookSignatureException ex, HttpServletRequest request) {
+                return paymentError(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+        }
+
+        private ResponseEntity<ErrorResponse> paymentError(HttpStatus status, String message, HttpServletRequest request) {
+                return ResponseEntity.status(status).body(ErrorResponse.of(status, message, request.getRequestURI()));
+        }
 
         /**
          * Maneja errores de validacion en los atributos de los DTOs.
@@ -520,14 +557,10 @@ public class GlobalExceptionHandler {
          * 500.
          */
         @ExceptionHandler({ AccessDeniedException.class, AuthorizationDeniedException.class })
-        public ResponseEntity<Map<String, Object>> handleAccessDeniedException(Exception ex) {
-                Map<String, Object> body = new HashMap<>();
-                body.put("timestamp", LocalDateTime.now());
-                body.put("status", HttpStatus.FORBIDDEN.value());
-                body.put("error", "Forbidden");
-                body.put("message", "Acceso denegado: Se requieren permisos de administrador.");
-
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        public ResponseEntity<ErrorResponse> handleAccessDeniedException(HttpServletRequest request) {
+                HttpStatus status = HttpStatus.FORBIDDEN;
+                return ResponseEntity.status(status).body(
+                        ErrorResponse.of(status, "Acceso denegado para el rol de la cuenta.", request.getRequestURI()));
         }
 
         /**
@@ -563,6 +596,99 @@ public class GlobalExceptionHandler {
                 ErrorResponse error = ErrorResponse.builder()
                                 .timestamp(LocalDateTime.now())
                                 .status(HttpStatus.TOO_MANY_REQUESTS.value()) // 429
+                                .error("Too Many Requests")
+                                .message(ex.getMessage())
+                                .path(request.getRequestURI())
+                                .build();
+
+                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(error);
+        }
+
+        @ExceptionHandler(AiEmptyResponseException.class)
+        public ResponseEntity<Map<String, String>> handleAiEmpty(AiEmptyResponseException ex) {
+                return ResponseEntity
+                                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                                .body(Map.of("error", ex.getMessage()));
+        }
+
+        /**
+         * Maneja peticiones de IA inválidas (sección desconocida, etc.).
+         * Retorna HTTP 400 Bad Request.
+         */
+        @ExceptionHandler(AiInvalidRequestException.class)
+        public ResponseEntity<ErrorResponse> handleAiInvalidRequest(
+                        AiInvalidRequestException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse error = ErrorResponse.builder()
+                                .timestamp(LocalDateTime.now())
+                                .status(HttpStatus.BAD_REQUEST.value())
+                                .error(HttpStatus.BAD_REQUEST.getReasonPhrase())
+                                .message(ex.getMessage())
+                                .path(request.getRequestURI())
+                                .build();
+
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+
+        /**
+         * Maneja los errores del proveedor de IA (Gemini caído, modelo
+         * inexistente, timeout...). El mensaje ya es apto para el usuario; el
+         * detalle técnico se registró en el log. Retorna HTTP 503.
+         */
+        @ExceptionHandler(AiProviderException.class)
+        public ResponseEntity<ErrorResponse> handleAiProvider(
+                        AiProviderException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse error = ErrorResponse.builder()
+                                .timestamp(LocalDateTime.now())
+                                .status(HttpStatus.SERVICE_UNAVAILABLE.value())
+                                .error(HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase())
+                                .message(ex.getMessage())
+                                .path(request.getRequestURI())
+                                .build();
+
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
+        }
+
+        /**
+         * Maneja el exceso del límite de caracteres para usuarios FREE en la
+         * cotización.
+         * Retorna HTTP 400 Bad Request con el detalle del límite.
+         */
+        @ExceptionHandler(AiMessageTooLongException.class)
+        public ResponseEntity<ErrorResponse> handleAiMessageTooLong(
+                        AiMessageTooLongException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse error = ErrorResponse.builder()
+                                .timestamp(LocalDateTime.now())
+                                .status(HttpStatus.BAD_REQUEST.value())
+                                .error(HttpStatus.BAD_REQUEST.getReasonPhrase())
+                                .message(ex.getMessage())
+                                .path(request.getRequestURI())
+                                .build();
+
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+
+        /**
+         * Maneja el exceso de cuota de consultas IA para usuarios FREE.
+         * Retorna HTTP 429 Too Many Requests con el mensaje descriptivo.
+         *
+         * @param ex      excepcion de cuota excedida
+         * @param request peticion HTTP actual
+         * @return respuesta HTTP 429 Too Many Requests
+         */
+        @ExceptionHandler({ AiQuotaExceededException.class, AiRecipeQuotaExceededException.class })
+        public ResponseEntity<ErrorResponse> handleAiQuotaExceeded(
+                        RuntimeException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse error = ErrorResponse.builder()
+                                .timestamp(LocalDateTime.now())
+                                .status(HttpStatus.TOO_MANY_REQUESTS.value())
                                 .error("Too Many Requests")
                                 .message(ex.getMessage())
                                 .path(request.getRequestURI())
