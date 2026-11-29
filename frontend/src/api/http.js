@@ -9,12 +9,12 @@ export const API_ORIGIN = import.meta.env.VITE_API_URL ?? 'http://localhost:8080
 /**
  * GET que devuelve el JSON o lanza un Error con `status` (0 si no hubo conexión).
  * @param {string} url URL completa
- * @param {{signal?: AbortSignal, fallbackMessage?: string}} options
+ * @param {{signal?: AbortSignal, cache?: RequestCache, headers?: HeadersInit, fallbackMessage?: string}} options
  */
-export async function getJson(url, { signal, fallbackMessage = 'Error en la petición' } = {}) {
+export async function getJson(url, { signal, cache, headers, fallbackMessage = 'Error en la petición' } = {}) {
     let response;
     try {
-        response = await fetch(url, { signal });
+        response = await fetch(url, { signal, cache, headers });
     } catch (error) {
         if (error.name === 'AbortError') throw error;
         const connectionError = new Error('No se pudo conectar con el servidor');

@@ -10,8 +10,10 @@
  */
 
 import { getToken } from '../utils/auth-helper';
+import { API_ORIGIN } from './http';
+import { invalidateAccountPlan } from './accountPlan';
 
-const API_BASE = 'http://localhost:8080/api/follows'; // TODO: usar el cliente API central cuando exista
+const API_BASE = `${API_ORIGIN}/api/follows`;
 
 /**
  * Petición base: agrega el token y normaliza los errores.
@@ -78,8 +80,10 @@ export function getMyFollow(productId) {
  * @param {{productId: number, targetPrice?: number|null}} payload
  * @returns {Promise<object>} el seguimiento creado
  */
-export function createFollow(payload) {
-    return request('', { method: 'POST', body: payload });
+export async function createFollow(payload) {
+    const follow = await request('', { method: 'POST', body: payload });
+    invalidateAccountPlan();
+    return follow;
 }
 
 /**
@@ -97,6 +101,8 @@ export function updateFollow(followId, payload) {
  * @param {number} followId
  * @returns {Promise<null>}
  */
-export function deleteFollow(followId) {
-    return request(`/${followId}`, { method: 'DELETE' });
+export async function deleteFollow(followId) {
+    const result = await request(`/${followId}`, { method: 'DELETE' });
+    invalidateAccountPlan();
+    return result;
 }
