@@ -7,6 +7,13 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.OffsetDateTime;
+import org.springframework.transaction.PlatformTransactionManager;
+import com.comprasco.bakeprofit.subscription.repository.SubscriptionRepository;
+import com.comprasco.bakeprofit.subscription.service.PremiumExpirationJob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -42,7 +49,10 @@ import com.mercadopago.resources.order.Order;
 
 @SpringBootTest(properties = {
     "app.plans.free.follow-limit=5", "spring.datasource.hikari.maximum-pool-size=2",
-    "app.mercadopago.access-token=integration-fixture", "app.notifications.initial-delay=PT24H"
+    "app.mercadopago.access-token=integration-fixture", "app.notifications.initial-delay=PT24H",
+    "app.premium.price=10000", "app.premium.currency=COP", "app.premium.expiration.initial-delay=PT24H",
+    "app.premium.success-url=https://example.test/ok", "app.premium.failure-url=https://example.test/fail",
+    "app.premium.pending-url=https://example.test/pending"
 })
 @Tag("integration")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_URL", matches = ".+")
@@ -57,6 +67,10 @@ class FreemiumFollowIntegrationTest {
     @Autowired private JwtSecurity jwt;
     @Autowired private WebApplicationContext context;
     @MockitoBean private OrderClient orders;
+
+    @Autowired private SubscriptionRepository subscriptions;
+    @Autowired private PlatformTransactionManager transactions;
+    private static final Clock EXPIRATION_CLOCK = Clock.fixed(Instant.parse("2000-06-15T12:00:00Z"), ZoneOffset.UTC);
 
     private User user;
     private Long category;
@@ -146,6 +160,79 @@ class FreemiumFollowIntegrationTest {
         jdbc.update("UPDATE follows SET registration_date = timestamp '2000-01-01' WHERE user_id=?", user.getId());
         jdbc.update("UPDATE follows SET registration_date = timestamp '2001-01-01' WHERE id=?", ids.getFirst());
         return ids;
+    }
+
+    private Long subscription(Long userId, OffsetDateTime end) {
+        return jdbc.queryForObject("""
+            INSERT INTO subscriptions(user_id,plan,status,started_at,ends_at)
+            VALUES (?,'PREMIUM','ACTIVE',?,?) RETURNING id
+            """, Long.class, userId, end.minusMonths(1), end);
+    }
+
+    private String statusOf(Long id) {
+        return jdbc.queryForObject("SELECT status FROM subscriptions WHERE id=?", String.class, id);
+    }
+
+    private PremiumExpirationJob expirationJob(FollowPlanService followPlans) {
+        return new PremiumExpirationJob(EXPIRATION_CLOCK, subscriptions, users, followPlans, transactions);
+    }
+
+    @Test
+    void expirationReconcilesSevenFollowsAndPermitsNewCheckout() throws Exception {
+        var ids = sevenFollows();
+        Long id = subscription(user.getId(), OffsetDateTime.now(EXPIRATION_CLOCK));
+        expirationJob(plans).run();
+        assertThat(statusOf(id)).isEqualTo("EXPIRED");
+        assertThat(users.findById(user.getId()).orElseThrow().getPlan()).isEqualTo(Plan.FREE);
+        assertThat(jdbc.queryForList("SELECT id FROM follows WHERE user_id=? AND blocked_by_plan ORDER BY id",
+            Long.class, user.getId())).containsExactly(ids.get(1), ids.get(2));
+
+        Order checkout = mock(Order.class);
+        when(checkout.getId()).thenReturn("ORD" + UUID.randomUUID());
+        when(checkout.getCheckoutUrl()).thenReturn("https://example.test/checkout");
+        when(checkout.getCurrency()).thenReturn("COP");
+        when(orders.create(any(), any())).thenReturn(checkout);
+        mvc.perform(post("/api/subscriptions/checkout")
+                .header("Authorization", "Bearer " + jwt.generateToken(user.getEmail(), "USER")))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.checkoutUrl").value("https://example.test/checkout"));
+    }
+
+    @Test
+    void currentSubscriptionKeepsPremiumAndAllSevenFollows() {
+        sevenFollows();
+        Long id = subscription(user.getId(), OffsetDateTime.now(EXPIRATION_CLOCK).plusSeconds(1));
+        expirationJob(plans).run();
+        assertThat(statusOf(id)).isEqualTo("ACTIVE");
+        assertThat(users.findById(user.getId()).orElseThrow().getPlan()).isEqualTo(Plan.PREMIUM);
+        assertThat(follows.countByUserIdAndBlockedByPlanFalse(user.getId())).isEqualTo(7);
+    }
+
+    @Test
+    void reconciliationFailureRollsBackOnlyThatSubscription() {
+        sevenFollows();
+        OffsetDateTime past = OffsetDateTime.now(EXPIRATION_CLOCK).minusDays(1);
+        Long failing = subscription(user.getId(), past);
+        Long other = jdbc.queryForObject("""
+            INSERT INTO users(name,email,password,role,active,auth_provider,registration_date,plan)
+            VALUES ('HT-25',?,'fixture','USER',true,'LOCAL',now(),'PREMIUM') RETURNING id
+            """, Long.class, UUID.randomUUID() + "@example.test");
+        try {
+            Long healthy = subscription(other, past);
+            FollowPlanService controlled = mock(FollowPlanService.class);
+            doThrow(new IllegalStateException("Fallo de prueba")).when(controlled)
+                .reconcileFollowLimitForPlan(user.getId(), Plan.FREE);
+            doAnswer(call -> { plans.reconcileFollowLimitForPlan(other, Plan.FREE); return null; })
+                .when(controlled).reconcileFollowLimitForPlan(other, Plan.FREE);
+            expirationJob(controlled).run();
+            assertThat(statusOf(failing)).isEqualTo("ACTIVE");
+            assertThat(users.findById(user.getId()).orElseThrow().getPlan()).isEqualTo(Plan.PREMIUM);
+            assertThat(statusOf(healthy)).isEqualTo("EXPIRED");
+            assertThat(users.findById(other).orElseThrow().getPlan()).isEqualTo(Plan.FREE);
+        } finally {
+            jdbc.update("DELETE FROM subscriptions WHERE user_id=?", other);
+            jdbc.update("DELETE FROM users WHERE id=?", other);
+        }
     }
 
     private List<Long> downgradeSeven() {
