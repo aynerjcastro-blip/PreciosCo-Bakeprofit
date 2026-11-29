@@ -393,6 +393,10 @@ def abrir_run(conn, run_id: str) -> None:
 
 
 def cerrar_run(conn, run_id: str) -> None:
+    try:
+        conn.rollback()
+    except Exception:
+        pass
     with conn.cursor() as cur:
         cur.execute(
             "UPDATE public.scrape_runs SET completed_at = now() WHERE id = %s",
@@ -419,10 +423,25 @@ def insertar_offers(conn, offers: list[dict]) -> int:
     """
     params = [
         (
-            o["store_id"], o["scrape_target_id"], o["ean"], o["name"], o["brand_name"],
-            o["price"], o["list_price"], o["product_url"], o["image_url"], o["net_content"],
-            o["unit_base"], o["scraped_at"], o["status"], o["reason"], o["processed_at"],
-            o["run_id"], o["store_sku"], o["sale_weight_kg"], o["has_ean"],
+            o["store_id"],
+            o["scrape_target_id"],
+            o["ean"][:20] if o.get("ean") else None,
+            o["name"],
+            o["brand_name"][:100] if o.get("brand_name") else None,
+            o["price"],
+            o["list_price"],
+            o["product_url"],
+            o["image_url"],
+            o["net_content"],
+            (o["unit_base"] or "UN")[:15],
+            o["scraped_at"],
+            (o["status"] or "PENDING_IDENTITY")[:30],
+            o["reason"],
+            o["processed_at"],
+            o["run_id"],
+            o["store_sku"][:15] if o.get("store_sku") else None,
+            o["sale_weight_kg"],
+            o["has_ean"],
         )
         for o in offers
     ]
