@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
 import com.comprasco.bakeprofit.auth.entity.Role;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
@@ -25,7 +26,7 @@ import com.comprasco.bakeprofit.notification.repository.NotificationRepository;
  * <ul>
  *   <li>Se pierden los datos personales: nombre, correo y contraseña.</li>
  *   <li>Se borran los seguimientos, los avisos y los tokens de recuperación, que no tienen valor sin la persona.</li>
- *   <li>Queda registrado quién la eliminó y cuándo (RN-23).</li>
+ *   <li>Queda registrado quién la eliminó y cuándo (RN-23), en la cuenta y en el historial administrativo.</li>
  *   <li>El correo original queda libre: la persona puede registrarse de nuevo con una cuenta nueva.</li>
  * </ul>
  * La operación es irreversible.
@@ -43,6 +44,7 @@ public class AccountDeletionService {
     private final NotificationRepository notificationRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AdminAuditService auditService;
     private final Clock clock;
 
     public AccountDeletionService(
@@ -51,12 +53,14 @@ public class AccountDeletionService {
             NotificationRepository notificationRepository,
             PasswordResetTokenRepository tokenRepository,
             PasswordEncoder passwordEncoder,
+            AdminAuditService auditService,
             Clock clock) {
         this.userRepository = userRepository;
         this.followRepository = followRepository;
         this.notificationRepository = notificationRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
         this.clock = clock;
     }
 
@@ -98,5 +102,6 @@ public class AccountDeletionService {
         user.setDeletedBy(adminId);
 
         userRepository.save(user);
+        auditService.record(adminId, targetId, AdminAction.DELETE, null);
     }
 }

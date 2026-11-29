@@ -5,25 +5,28 @@ import java.net.URI;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.comprasco.bakeprofit.auth.dto.AdminAuditEntryResponse;
-import com.comprasco.bakeprofit.auth.service.AdminAuditService;
-
 import com.comprasco.bakeprofit.auth.dto.AdminCreateUserRequest;
+import com.comprasco.bakeprofit.auth.dto.AdminUpdateUserRequest;
 import com.comprasco.bakeprofit.auth.dto.AdminUserCreatedResponse;
 import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
 import com.comprasco.bakeprofit.auth.dto.AdminUserSearchCriteria;
 import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.security.CurrentUser;
+import com.comprasco.bakeprofit.auth.service.AccountDeletionService;
+import com.comprasco.bakeprofit.auth.service.AdminAuditService;
 import com.comprasco.bakeprofit.auth.service.AdminUserCreationService;
 import com.comprasco.bakeprofit.auth.service.AdminUserService;
 
@@ -45,16 +48,19 @@ public class AdminUserController {
 
     static final String DEFAULT_PAGE_SIZE = "20";
 
-        private final AdminUserService adminUserService;
+    private final AdminUserService adminUserService;
     private final AdminUserCreationService adminUserCreationService;
     private final AdminAuditService adminAuditService;
+    private final AccountDeletionService accountDeletionService;
 
     public AdminUserController(AdminUserService adminUserService,
             AdminUserCreationService adminUserCreationService,
-            AdminAuditService adminAuditService) {
+            AdminAuditService adminAuditService,
+            AccountDeletionService accountDeletionService) {
         this.adminUserService = adminUserService;
         this.adminUserCreationService = adminUserCreationService;
         this.adminAuditService = adminAuditService;
+        this.accountDeletionService = accountDeletionService;
     }
 
     @Operation(summary = "Listar y filtrar clientes",
@@ -80,7 +86,19 @@ public class AdminUserController {
         return ResponseEntity.ok(adminUserService.search(criteria, page, size));
     }
 
-        @Operation(summary = "Consultar el historial de un cliente",
+    @Operation(summary = "Consultar cliente por ID")
+    @ApiResponse(responseCode = "200", description = "Datos del cliente")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador o la cuenta no es de un cliente")
+    @ApiResponse(responseCode = "404", description = "Id no existe o la cuenta fue eliminada")
+    @GetMapping("/{id}")
+    public ResponseEntity<AdminUserResponse> findById(
+            @Parameter(description = "Id de la cuenta de cliente")
+            @PathVariable Long id) {
+        return ResponseEntity.ok(adminUserService.findById(id));
+    }
+
+    @Operation(summary = "Consultar el historial de un cliente",
             description = "Acciones de administradores sobre la cuenta, de la más reciente a la más antigua. "
                     + "Incluye cuentas eliminadas")
     @ApiResponse(responseCode = "200", description = "Página del historial")
@@ -114,6 +132,40 @@ public class AdminUserController {
         return ResponseEntity
                 .created(URI.create("/api/admin/users/" + created.user().id()))
                 .body(created);
+    }
+
+    @Operation(summary = "Editar cuenta de cliente",
+            description = "Cambia el nombre y el correo. Si cambia el correo, la sesión abierta del cliente deja de servir "
+                    + "y debe iniciar sesión con el correo nuevo. Las cuentas de Google no pueden cambiar de correo")
+    @ApiResponse(responseCode = "200", description = "Cuenta actualizada")
+    @ApiResponse(responseCode = "400", description = "Nombre o email inválidos")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador, la cuenta no es de un cliente o es de Google y se cambió el correo")
+    @ApiResponse(responseCode = "404", description = "Id no existe o la cuenta fue eliminada")
+    @ApiResponse(responseCode = "409", description = "El email ya pertenece a otra cuenta")
+    @PutMapping("/{id}")
+    public ResponseEntity<AdminUserResponse> update(
+            @Parameter(description = "Id de la cuenta de cliente")
+            @PathVariable Long id,
+            @Valid @RequestBody AdminUpdateUserRequest request,
+            @CurrentUser User admin) {
+        return ResponseEntity.ok(adminUserService.update(id, request, admin.getId()));
+    }
+
+    @Operation(summary = "Eliminar cuenta de cliente",
+            description = "Anonimiza la cuenta (nombre, correo y contraseña se pierden) y borra sus seguimientos y avisos. "
+                    + "Conserva pagos, suscripciones y calificaciones. Es irreversible")
+    @ApiResponse(responseCode = "204", description = "Cuenta eliminada")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador, intentó eliminarse a sí mismo o la cuenta no es de un cliente")
+    @ApiResponse(responseCode = "404", description = "Id no existe o la cuenta ya fue eliminada")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(
+            @Parameter(description = "Id de la cuenta de cliente")
+            @PathVariable Long id,
+            @CurrentUser User admin) {
+        accountDeletionService.deleteAccount(id, admin.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Desactivar cuenta de cliente",

@@ -87,6 +87,9 @@ export default function Header() {
     // Permisos derivados: solo los usuarios estándar pueden interactuar con seguimientos
     const canFollow = isAuthenticated && user?.role === 'USER';
 
+    // El panel de administración de clientes (HU-44) solo se ofrece al rol ADMIN
+    const isAdmin = isAuthenticated && user?.role === 'ADMIN';
+
     // El atajo de búsqueda se oculta donde ya hay un buscador principal (inicio, /buscar) o
     // donde estorba (login y registro).
     // DECISIÓN: el buscador de texto del header se reemplazó por este atajo a /buscar. Con el menú
@@ -274,6 +277,15 @@ export default function Header() {
                                         <Link to="/perfil" className={styles['user-menu__item']} role="menuitem" onClick={closeMenus}>
                                             Mi Perfil
                                         </Link>
+
+                                        {isAdmin && (
+                                            <>
+                                                <div className={styles['user-menu__divider']}></div>
+                                                <Link to="/admin" className={styles['user-menu__item']} role="menuitem" onClick={closeMenus}>
+                                                    Dashboard
+                                                </Link>
+                                            </>
+                                        )}
 
                                         {canFollow && (
                                             <>

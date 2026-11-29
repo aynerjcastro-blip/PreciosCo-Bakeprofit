@@ -2,6 +2,7 @@ package com.comprasco.bakeprofit.auth.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -10,25 +11,29 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.comprasco.bakeprofit.auth.entity.AdminAction;
-
+import com.comprasco.bakeprofit.auth.dto.AdminUpdateUserRequest;
 import com.comprasco.bakeprofit.auth.dto.AdminUserResponse;
 import com.comprasco.bakeprofit.auth.dto.AdminUserSearchCriteria;
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
+import com.comprasco.bakeprofit.auth.entity.AuthProvider;
 import com.comprasco.bakeprofit.auth.entity.Role;
 import com.comprasco.bakeprofit.auth.entity.User;
+import com.comprasco.bakeprofit.auth.exception.EmailAlreadyExistsException;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
 import com.comprasco.bakeprofit.auth.exception.UserNotFoundException;
 import com.comprasco.bakeprofit.auth.repository.UserRepository;
 import com.comprasco.bakeprofit.auth.repository.UserSpecifications;
 
 /**
- * Gestión de cuentas de consumidores por un administrador (HU-44, RF40 y RF47).
+ * Gestión de cuentas de consumidores por un administrador (HU-44, RF40, RF47 y RF48).
  * <p>
  * Decisión 2: «desactivar» y «bloquear» son una sola acción ({@code active = false}).
  * El bloqueo temporal por intentos fallidos es otro mecanismo, automático, y no se mezcla aquí.
  * <p>
  * Decisión 3: un «cliente» es una cuenta USER no eliminada. Las cuentas ADMIN, SUPPLIER y
  * las anonimizadas no se listan ni se gestionan.
+ * <p>
+ * Decisión 5: cada cambio queda en el historial (fecha y responsable) dentro de su misma transacción.
  */
 @Service
 public class AdminUserService {
@@ -42,7 +47,7 @@ public class AdminUserService {
     private static final Sort NEWEST_FIRST = Sort.by(
             Sort.Order.desc("registrationDate"), Sort.Order.desc("id"));
 
-       private final UserRepository userRepository;
+    private final UserRepository userRepository;
     private final AdminAuditService auditService;
 
     public AdminUserService(UserRepository userRepository, AdminAuditService auditService) {
@@ -77,6 +82,62 @@ public class AdminUserService {
     }
 
     /**
+     * Edita el nombre y el correo de un cliente. Si no cambia nada, no guarda ni registra historial.
+     * <p>
+     * Si cambia el correo, la sesión abierta del cliente deja de servir (su token usa el correo como
+     * identificador) y debe iniciar sesión de nuevo con el correo nuevo.
+     *
+     * @param targetId id de la cuenta a editar
+     * @param request  nombre y correo nuevos
+     * @param adminId  id del administrador (viene del token, nunca del cuerpo)
+     * @throws ForbiddenActionException    si la cuenta no es de un consumidor, o es de Google y se intenta cambiar el correo (403)
+     * @throws UserNotFoundException       si la cuenta no existe o fue eliminada (404)
+     * @throws EmailAlreadyExistsException si el correo ya pertenece a otra cuenta (409)
+     */
+    @Transactional
+    public AdminUserResponse update(Long targetId, AdminUpdateUserRequest request, Long adminId) {
+        User user = findConsumer(targetId);
+
+        String newName = request.name().trim();
+        String newEmail = request.email().trim();
+        boolean nameChanged = !newName.equals(user.getName());
+        boolean emailChanged = !newEmail.equals(user.getEmail());
+
+        if (!nameChanged && !emailChanged) {
+            return AdminUserResponse.from(user);
+        }
+
+        if (emailChanged) {
+            // Google identifica la cuenta por correo; cambiarlo rompería su inicio de sesión (DP-23)
+            if (user.getAuthProvider() == AuthProvider.GOOGLE) {
+                throw new ForbiddenActionException(
+                        "Las cuentas creadas con Google no pueden cambiar su correo.");
+            }
+
+            boolean takenByAnother = userRepository.findByEmail(newEmail)
+                    .filter(other -> !other.getId().equals(user.getId()))
+                    .isPresent();
+            if (takenByAnother) {
+                throw new EmailAlreadyExistsException(newEmail);
+            }
+        }
+
+        user.setName(newName);
+        user.setEmail(newEmail);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // Otra petición tomó ese correo entre la consulta y el UPDATE
+            throw new EmailAlreadyExistsException(newEmail);
+        }
+
+        // En el historial van los nombres de los campos, nunca sus valores
+        auditService.record(adminId, targetId, AdminAction.UPDATE, changedFields(nameChanged, emailChanged));
+        log.info("Cuenta {} editada por el administrador {}", targetId, adminId);
+        return AdminUserResponse.from(user);
+    }
+
+    /**
      * Desactiva la cuenta de un consumidor. Su token deja de servir en la siguiente petición,
      * porque {@code JwtAuthFilter} revisa {@code active} en cada una. Si ya estaba inactiva no hace nada.
      *
@@ -98,20 +159,20 @@ public class AdminUserService {
 
         user.setActive(false);
         userRepository.save(user);
-                auditService.record(adminId, targetId, AdminAction.DEACTIVATE, null);
+        auditService.record(adminId, targetId, AdminAction.DEACTIVATE, null);
         log.info("Cuenta {} desactivada por el administrador {}", targetId, adminId);
     }
 
     /**
      * Reactiva la cuenta de un consumidor y limpia el bloqueo temporal por intentos fallidos,
-     * para que pueda iniciar sesión de inmediato.
+     * para que pueda iniciar sesión de inmediato. Si ya estaba activa y sin bloqueo no hace nada.
      *
      * @param targetId id de la cuenta a activar
      * @param adminId  id del administrador (viene del token, nunca del cuerpo)
      * @throws ForbiddenActionException si la cuenta no es de un consumidor (403)
      * @throws UserNotFoundException    si la cuenta no existe o fue eliminada (404)
      */
-        @Transactional
+    @Transactional
     public void activate(Long targetId, Long adminId) {
         User user = findConsumer(targetId);
 
@@ -128,6 +189,13 @@ public class AdminUserService {
         userRepository.save(user);
         auditService.record(adminId, targetId, AdminAction.ACTIVATE, null);
         log.info("Cuenta {} activada por el administrador {}", targetId, adminId);
+    }
+
+    private static String changedFields(boolean nameChanged, boolean emailChanged) {
+        if (nameChanged && emailChanged) {
+            return "name,email";
+        }
+        return nameChanged ? "name" : "email";
     }
 
     /**

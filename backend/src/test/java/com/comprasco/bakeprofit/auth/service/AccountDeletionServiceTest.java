@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
 import com.comprasco.bakeprofit.auth.entity.Role;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
@@ -47,6 +48,8 @@ class AccountDeletionServiceTest {
     private NotificationRepository notificationRepository;
     @Mock
     private PasswordResetTokenRepository tokenRepository;
+    @Mock
+    private AdminAuditService auditService;
 
     // Codificador real y con coste bajo; reloj fijo para comparar la fecha de eliminación
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
@@ -57,7 +60,8 @@ class AccountDeletionServiceTest {
     @BeforeEach
     void setUp() {
         service = new AccountDeletionService(
-                userRepository, followRepository, notificationRepository, tokenRepository, encoder, clock);
+                userRepository, followRepository, notificationRepository, tokenRepository,
+                encoder, auditService, clock);
     }
 
     private User account(Long id, Role role) {
@@ -93,6 +97,15 @@ class AccountDeletionServiceTest {
     }
 
     @Test
+    void registraLaEliminacionEnElHistorial() {
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(account(USER_ID, Role.USER)));
+
+        service.deleteAccount(USER_ID, ADMIN_ID);
+
+        verify(auditService).record(ADMIN_ID, USER_ID, AdminAction.DELETE, null);
+    }
+
+    @Test
     void borraSeguimientosAvisosYTokensDeRecuperacion() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(account(USER_ID, Role.USER)));
 
@@ -109,7 +122,7 @@ class AccountDeletionServiceTest {
                 .isInstanceOf(ForbiddenActionException.class)
                 .hasMessage("No puedes eliminar tu propia cuenta.");
 
-        verifyNoInteractions(userRepository, followRepository, notificationRepository, tokenRepository);
+        verifyNoInteractions(userRepository, followRepository, notificationRepository, tokenRepository, auditService);
     }
 
     @Test
@@ -121,7 +134,7 @@ class AccountDeletionServiceTest {
                 .hasMessage("Solo se pueden eliminar cuentas de consumidores.");
 
         verify(userRepository, never()).save(any());
-        verifyNoInteractions(followRepository, notificationRepository, tokenRepository);
+        verifyNoInteractions(followRepository, notificationRepository, tokenRepository, auditService);
     }
 
     @Test
@@ -134,6 +147,7 @@ class AccountDeletionServiceTest {
                 .isInstanceOf(UserNotFoundException.class);
 
         verify(userRepository, never()).save(any());
+        verifyNoInteractions(auditService);
     }
 
     @Test
@@ -143,6 +157,6 @@ class AccountDeletionServiceTest {
         assertThatThrownBy(() -> service.deleteAccount(99L, ADMIN_ID))
                 .isInstanceOf(UserNotFoundException.class);
 
-        verifyNoInteractions(followRepository, notificationRepository, tokenRepository);
+        verifyNoInteractions(followRepository, notificationRepository, tokenRepository, auditService);
     }
 }
