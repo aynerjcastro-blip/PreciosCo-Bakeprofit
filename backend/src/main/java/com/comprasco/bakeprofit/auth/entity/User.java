@@ -23,7 +23,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-
 @Table(name = "users")
 public class User {
     @Id
@@ -73,9 +72,16 @@ public class User {
     @Column(name = "ai_queries_reset_at", nullable = false)
     private OffsetDateTime aiQueriesResetAt;
 
+    /** Fecha en que un administrador eliminó (anonimizó) la cuenta; null mientras la cuenta existe (DP-54, opción B). */
+    @Column(name = "deleted_at")
+    private OffsetDateTime deletedAt;
+
+    /** Id del administrador que eliminó la cuenta. */
+    @Column(name = "deleted_by")
+    private Long deletedBy;
+
     /** Recetas pedidas al asistente este mes (SCRUM-325); se reinicia con ai_queries_used. */
     @Generated
     @Column(name = "ai_recipes_used", nullable = false)
     private Integer aiRecipesUsed;
-
 }
