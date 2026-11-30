@@ -18,6 +18,8 @@ import com.comprasco.bakeprofit.subscription.dto.AccountPlanResponse.MonthlyUsag
 @Service
 public class AccountPlanService {
 
+    public record FreePlanLimits(int aiQueries, int recipes, int follows, int maxMessageChars) {}
+
     private final UserRepository users;
     private final FollowRepository follows;
     private final AiQuotaService aiQuota;
@@ -54,6 +56,11 @@ public class AccountPlanService {
                         user.getAiQueriesResetAt()),
                 new FollowUsage(follows.countByUserIdAndBlockedByPlanFalse(userId), premium ? null : freeFollowLimit),
                 premium ? null : freeMessageMaxChars);
+    }
+
+    public FreePlanLimits getFreePlanLimits() {
+        return new FreePlanLimits(aiQuota.getFreeMonthlyLimit(), aiQuota.getFreeMonthlyRecipeLimit(),
+                freeFollowLimit, freeMessageMaxChars);
     }
 
     private int usedOrZero(Integer used) {
