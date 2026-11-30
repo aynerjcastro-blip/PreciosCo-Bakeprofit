@@ -19,13 +19,14 @@ const API_BASE = 'http://localhost:8080/api/products'; // TODO: usar el cliente 
  * @throws {Error} con `status` (código HTTP, 0 si no hubo conexión) y el mensaje del backend
  */
 export async function searchProducts(
-    { name, sectionId, categoryId, storeIds = [], minPrice, maxPrice, page, size } = {},
+    { name, sectionId, categoryId, brandId, storeIds = [], minPrice, maxPrice, page, size } = {},
     { signal } = {},
 ) {
     const query = new URLSearchParams();
     if (name) query.set('name', name);
     if (sectionId !== null && sectionId !== undefined) query.set('sectionId', sectionId);
     if (categoryId !== null && categoryId !== undefined) query.set('idCategory', categoryId);
+    if (brandId != null) query.set('brandId', brandId);
     storeIds.forEach((storeId) => query.append('storeId', storeId));
     if (minPrice) query.set('minPrice', minPrice);
     if (maxPrice) query.set('maxPrice', maxPrice);

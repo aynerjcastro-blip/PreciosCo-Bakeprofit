@@ -988,3 +988,11 @@
         height: 56px;
     }
 }
+summary.filter-card__title {
+    display: list-item;
+    cursor: pointer;
+}
+
+details.filter-card:not([open]) > summary {
+    margin-bottom: 0;
+}
