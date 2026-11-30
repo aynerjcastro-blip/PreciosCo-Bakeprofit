@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import com.comprasco.bakeprofit.core.utils.SearchTerms;
+import com.comprasco.bakeprofit.catalog.exception.InvalidSearchFilterException;
 import com.comprasco.bakeprofit.price.util.PriceRange;
 
 /**
@@ -28,9 +29,12 @@ public record ProductSearchCriteria(
         Long categoryId,
         Long sectionId,
         Set<Long> storeIds,
-        PriceRange priceRange) {
+        PriceRange priceRange, Long brandId) {
 
     public ProductSearchCriteria {
+        if (brandId != null && brandId <= 0) {
+            throw new InvalidSearchFilterException("brandId debe ser positivo");
+        }
         words = List.copyOf(words);
         storeIds = Set.copyOf(storeIds);
         Objects.requireNonNull(priceRange);
@@ -45,6 +49,11 @@ public record ProductSearchCriteria(
     public static ProductSearchCriteria of(String name, Long categoryId, Long sectionId,
             Collection<Long> storeIds, BigDecimal minPrice,
             BigDecimal maxPrice) {
+        return of(name, categoryId, sectionId, storeIds, minPrice, maxPrice, null);
+    }
+
+    public static ProductSearchCriteria of(String name, Long categoryId, Long sectionId,
+            Collection<Long> storeIds, BigDecimal minPrice, BigDecimal maxPrice, Long brandId) {
         Set<Long> distinctStoreIds = new TreeSet<>();
         if (storeIds != null) {
             storeIds.stream().filter(Objects::nonNull).forEach(distinctStoreIds::add);
@@ -54,7 +63,7 @@ public record ProductSearchCriteria(
                 categoryId,
                 sectionId,
                 distinctStoreIds,
-                new PriceRange(minPrice, maxPrice));
+                new PriceRange(minPrice, maxPrice), brandId);
     }
 
     public static ProductSearchCriteria of(String name, Long categoryId, Collection<Long> storeIds,

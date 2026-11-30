@@ -65,7 +65,7 @@ class ProductServiceTest {
 
     @BeforeEach
     void setUp() {
-        productService = new ProductService(productRepository, categoryService, new BrandService(brandRepository),
+        productService = new ProductService(productRepository, categoryService, new BrandService(brandRepository, categoryService),
                 storeService, priceRepository, bestSavingsRepository);
 
         Category root = new Category();
