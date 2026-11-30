@@ -1,5 +1,8 @@
 package com.comprasco.bakeprofit.catalogadmin.service;
 
+import java.util.List;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -7,9 +10,13 @@ import com.comprasco.bakeprofit.catalog.dto.ProductRequest;
 import com.comprasco.bakeprofit.catalog.dto.ProductResponse;
 import com.comprasco.bakeprofit.catalog.entity.Brand;
 import com.comprasco.bakeprofit.catalog.entity.Product;
+import com.comprasco.bakeprofit.catalog.repository.ProductRepository;
 import com.comprasco.bakeprofit.catalog.service.BrandService;
 import com.comprasco.bakeprofit.catalog.service.ProductService;
 import com.comprasco.bakeprofit.catalogadmin.dto.AdminProductResponse;
+import com.comprasco.bakeprofit.catalogadmin.dto.RelationCount;
+import com.comprasco.bakeprofit.catalogadmin.exception.EntityInUseException;
+import com.comprasco.bakeprofit.catalogadmin.repository.CatalogRelationsRepository;
 
 /**
  * Administración de productos desde el panel (HT-26, RF67). Las reglas de identidad (GTIN, marca más
@@ -23,10 +30,15 @@ public class AdminProductService {
 
     private final ProductService productService;
     private final BrandService brandService;
+    private final ProductRepository productRepository;
+    private final CatalogRelationsRepository relations;
 
-    public AdminProductService(ProductService productService, BrandService brandService) {
+    public AdminProductService(ProductService productService, BrandService brandService,
+            ProductRepository productRepository, CatalogRelationsRepository relations) {
         this.productService = productService;
         this.brandService = brandService;
+        this.productRepository = productRepository;
+        this.relations = relations;
     }
 
     public AdminProductResponse findById(Long id) {
@@ -56,6 +68,27 @@ public class AdminProductService {
     @Transactional
     public void deactivate(Long id) {
         productService.deactivateProduct(id);
+    }
+
+    /**
+     * D4: borrado físico, solo si nada lo referencia (precios, seguimientos, calificaciones con sus
+     * comentarios, notificaciones y vínculos de SKU). Si algo lo referencia, 409 con qué y cuántas son,
+     * y la sugerencia de desactivarlo; la llave foránea de la base es la segunda barrera. Las búsquedas
+     * de HU-46 se van con el producto (cascada en la base) y product_savings es una vista.
+     */
+    @Transactional
+    public void delete(Long id) {
+        Product product = productService.findById(id);
+        List<RelationCount> blockers = RelationCount.blocking(relations.relationsOfProduct(id));
+        if (!blockers.isEmpty()) {
+            throw new EntityInUseException(EntityInUseException.Kind.PRODUCT, product.getName(), blockers);
+        }
+        try {
+            productRepository.delete(product);
+            productRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new EntityInUseException(EntityInUseException.Kind.PRODUCT, product.getName());
+        }
     }
 
     // D3: una marca desactivada no se asigna; si el producto ya la tenía, se puede seguir editando

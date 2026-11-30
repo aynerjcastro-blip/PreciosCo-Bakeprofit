@@ -1,9 +1,15 @@
 package com.comprasco.bakeprofit.catalogadmin.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,11 +17,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.comprasco.bakeprofit.catalog.dto.CategoryResponse;
 import com.comprasco.bakeprofit.catalog.entity.Category;
 import com.comprasco.bakeprofit.catalog.service.CategoryService;
 import com.comprasco.bakeprofit.catalogadmin.dto.AdminCategoryResponse;
+import com.comprasco.bakeprofit.catalog.repository.CategoryRepository;
+import com.comprasco.bakeprofit.catalogadmin.dto.RelationCount;
+import com.comprasco.bakeprofit.catalogadmin.exception.EntityInUseException;
+import com.comprasco.bakeprofit.catalogadmin.repository.CatalogRelationsRepository;
 
 /** Administración de categorías: delega en el servicio existente y devuelve la vista del panel (HT-26, D2). */
 @ExtendWith(MockitoExtension.class)
@@ -23,6 +34,10 @@ class AdminCategoryServiceTest {
 
     @Mock
     private CategoryService categoryService;
+    @Mock
+    private CategoryRepository categoryRepository;
+    @Mock
+    private CatalogRelationsRepository relations;
 
     private AdminCategoryService service;
     private Category root;
@@ -30,7 +45,7 @@ class AdminCategoryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminCategoryService(categoryService);
+        service = new AdminCategoryService(categoryService, categoryRepository, relations);
 
         root = new Category();
         root.setId(1L);
@@ -97,5 +112,48 @@ class AdminCategoryServiceTest {
 
         verify(categoryService).activateCategory(5L);
         verify(categoryService).deactivateCategory(5L);
+    }
+
+    @Test
+    void leafSinRelacionesSeEliminaYSeConfirmaEnLaBase() {
+        
+        when(categoryService.findById(5L)).thenReturn(leaf);
+        when(relations.relationsOfCategory(leaf.getId())).thenReturn(List.of(
+                new RelationCount("a", "as", 0L), new RelationCount("b", "bs", 0L)));
+
+        service.delete(leaf.getId());
+
+        InOrder order = inOrder(categoryRepository);
+        order.verify(categoryRepository).delete(leaf);
+        order.verify(categoryRepository).flush();
+    }
+
+    @Test
+    void leafConRelacionesNoSeEliminaYElMensajeDiceCualesYCuantas() {
+        
+        when(categoryService.findById(5L)).thenReturn(leaf);
+        when(relations.relationsOfCategory(leaf.getId())).thenReturn(List.of(new RelationCount("producto", "productos", 2L), new RelationCount("tienda", "tiendas", 1L)));
+
+        assertThatThrownBy(() -> service.delete(leaf.getId()))
+                .isInstanceOf(EntityInUseException.class)
+                .hasMessageContaining("la categoría 'Granos'")
+                .hasMessageContaining("2 productos")
+                .hasMessageContaining("1 tienda")
+                .hasMessageContaining(" y 1 tienda")
+                .hasMessageContaining("Desactívala");
+        verify(categoryRepository, never()).delete(any(Category.class));
+    }
+
+    @Test
+    void laLlaveForaneaDeLaBaseEsLaSegundaBarreraDeLaCategory() {
+        
+        when(categoryService.findById(5L)).thenReturn(leaf);
+        when(relations.relationsOfCategory(leaf.getId())).thenReturn(List.of());
+        doThrow(new DataIntegrityViolationException("fk")).when(categoryRepository).flush();
+
+        assertThatThrownBy(() -> service.delete(leaf.getId()))
+                .isInstanceOf(EntityInUseException.class)
+                .hasMessageContaining("registros asociados")
+                .hasMessageContaining("Granos");
     }
 }

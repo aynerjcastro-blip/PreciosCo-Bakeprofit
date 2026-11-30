@@ -1,5 +1,9 @@
 package com.comprasco.bakeprofit.core.handler;
 
+
+
+import com.comprasco.bakeprofit.catalogadmin.exception.EntityInUseException;
+
 import com.comprasco.bakeprofit.ai.exception.AiEmptyResponseException;
 import com.comprasco.bakeprofit.ai.exception.AiInvalidRequestException;
 import com.comprasco.bakeprofit.ai.exception.AiMessageTooLongException;
@@ -361,8 +365,8 @@ public class GlobalExceptionHandler {
          * @param request peticion HTTP actual
          * @return respuesta HTTP 409 Conflict
          */
-        @ExceptionHandler({ BrandAlreadyExistsException.class, BrandInactiveException.class,
-                        BrandInUseException.class })
+         @ExceptionHandler({ BrandAlreadyExistsException.class, BrandInactiveException.class,
+                      BrandInUseException.class, EntityInUseException.class })
         public ResponseEntity<ErrorResponse> handleBrandConflict(
                         RuntimeException ex,
                         HttpServletRequest request) {

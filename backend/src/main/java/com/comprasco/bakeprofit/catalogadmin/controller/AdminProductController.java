@@ -4,6 +4,7 @@ import java.net.URI;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -108,6 +109,20 @@ public class AdminProductController {
     public ResponseEntity<Void> deactivate(
             @Parameter(description = "Id del producto") @PathVariable Long id) {
         productService.deactivate(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Eliminar un producto",
+            description = "Borrado físico, solo si nada la referencia: precios, seguimientos, calificaciones, notificaciones o vínculos de SKU")
+    @ApiResponse(responseCode = "204", description = "Producto eliminado")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador")
+    @ApiResponse(responseCode = "404", description = "Id no existe")
+    @ApiResponse(responseCode = "409", description = "Tiene relaciones: el mensaje dice cuáles y cuántas, y sugiere desactivarlo")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(
+            @Parameter(description = "Id del producto") @PathVariable Long id) {
+        productService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }

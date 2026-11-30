@@ -2,10 +2,12 @@ package com.comprasco.bakeprofit.catalogadmin.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.lang.reflect.Method;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
@@ -37,6 +39,17 @@ class AdminCatalogControllersSecurityTest {
             assertThat(mapping).as(controller.getSimpleName()).isNotNull();
             assertThat(mapping.value()).as(controller.getSimpleName()).hasSize(1);
             assertThat(mapping.value()[0]).as(controller.getSimpleName()).startsWith("/api/admin/catalog/");
+        }
+    }
+
+    @Test
+    void cadaUnoOfreceEliminarPorIdConDelete() throws NoSuchMethodException {
+        for (Class<?> controller : CONTROLLERS) {
+            Method delete = controller.getMethod("delete", Long.class);
+
+            DeleteMapping mapping = delete.getAnnotation(DeleteMapping.class);
+            assertThat(mapping).as(controller.getSimpleName()).isNotNull();
+            assertThat(mapping.value()).as(controller.getSimpleName()).containsExactly("/{id}");
         }
     }
 }
