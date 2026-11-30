@@ -1,5 +1,7 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
+import AdminLayout from './layouts/AdminLayout';
 import Home from './pages/Home';
 import Comparator from './pages/Comparator';
 import Search from './pages/Search';
@@ -17,6 +19,10 @@ import Contact from './pages/Contact';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
 import { AuthProvider } from '@/context/AuthContext';
+
+// La gráfica (recharts) pesa bastante: se descarga solo cuando el administrador abre las métricas
+const AdminMetrics = lazy(() => import('./pages/AdminMetrics'));
+
 export default function App() {
   return (
     <AuthProvider>
@@ -46,7 +52,18 @@ export default function App() {
 
             {/* Rutas de Administración (Requieren rol ADMIN) */}
             <Route element={<AdminRoute />}>
-              <Route path="admin" element={<AdminDashboard />} />
+              <Route path="admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="clientes" replace />} />
+                <Route path="clientes" element={<AdminDashboard />} />
+                <Route
+                  path="metricas"
+                  element={(
+                    <Suspense fallback={<div className="loading-container">Cargando métricas...</div>}>
+                      <AdminMetrics />
+                    </Suspense>
+                  )}
+                />
+              </Route>
             </Route>
           </Route>
         </Routes>

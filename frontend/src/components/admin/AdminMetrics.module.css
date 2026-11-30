@@ -1,0 +1,96 @@
+/* ============================================================
+   PANTALLA DE MÉTRICAS DE CLIENTES (HU-45)
+   Complementa a Admin.module.css (página, tarjeta, avisos y botones) con lo propio de esta pantalla.
+   ============================================================ */
+
+/* ---------- Resumen ---------- */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin: 0 0 24px;
+}
+
+.stat {
+    padding: 18px 20px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-soft);
+}
+
+.statLabel {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.statValue {
+    margin: 6px 0 4px;
+    font-family: var(--font-heading);
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.statHint {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* ---------- Selector de periodo ---------- */
+.periods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.period {
+    padding: 8px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.period:hover {
+    border-color: var(--color-primary);
+}
+
+.period:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.periodActive {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+}
+
+/* ---------- Gráfica ---------- */
+.chartBody {
+    padding: 20px 20px 12px;
+}
+
+.chartTitle {
+    margin: 0 0 4px;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.chartHint {
+    margin: 0 0 16px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.updated {
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
