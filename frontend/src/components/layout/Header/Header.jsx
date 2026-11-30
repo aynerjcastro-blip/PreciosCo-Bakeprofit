@@ -85,7 +85,7 @@ export default function Header() {
     const userPanel = usePresence(userMenuOpen, PANEL_EXIT_MS);
 
     // Permisos derivados: solo los usuarios estándar pueden interactuar con seguimientos
-    const canFollow = isAuthenticated && user?.role === 'USER';
+    const isConsumer = isAuthenticated && user?.role === 'USER';
 
     // El panel de administración de clientes (HU-44) solo se ofrece al rol ADMIN
     const isAdmin = isAuthenticated && user?.role === 'ADMIN';
@@ -221,7 +221,7 @@ export default function Header() {
                     <ThemeToggle />
 
                     {/* Campana de avisos: exclusiva para roles con permiso (USER) */}
-                    {canFollow && <NotificationBell />}
+                    {isConsumer && <NotificationBell />}
 
                     {/* Contenedor del Menú de Perfil/Autenticación */}
                     <div className={styles['user-menu']} ref={userMenuRef}>
@@ -287,11 +287,14 @@ export default function Header() {
                                             </>
                                         )}
 
-                                        {canFollow && (
+                                        {isConsumer && (
                                             <>
                                                 <div className={styles['user-menu__divider']}></div>
                                                 <Link to="/seguidos" className={styles['user-menu__item']} role="menuitem" onClick={closeMenus}>
                                                     Seguidos
+                                                </Link>
+                                                <Link to="/mi-plan" className={styles['user-menu__item']} role="menuitem" onClick={closeMenus}>
+                                                    Mi plan
                                                 </Link>
                                             </>
                                         )}

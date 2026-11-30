@@ -655,4 +655,11 @@ El pre-request de firma válida genera `x-request-id` y firma mediante HMAC-SHA2
 - **Medición de 200 caracteres unificada**: sobre el mensaje completo enviado al modelo en esa consulta (incluida la lista o el historial que se envíe, no por turno separado), con `codePointCount` y recorte de espacios al inicio/fin. Corrige la medición anterior de `AiChatService`, que validaba el mensaje y cada turno previo por separado con `String.length()` sin recortar, y que el chat general no aplicaba en absoluto.
 - Vencimiento de Premium y bloqueo de seguimientos excedentes: sin cambios respecto a lo ya documentado arriba.
 
+### HU-41 · Consulta del plan y consumo
+
+- **Lectura del plan y los seguimientos.** El endpoint usa una sola transacción de solo lectura con `REPEATABLE READ` para devolver el plan de `users` y el recuento de `follows` de la misma instantánea. Así, una activación o vencimiento de Premium en paralelo no mezcla los límites anteriores con los seguimientos nuevos.
+- **Cuenta sin estado inicializado.** Las migraciones de HT-23 y SCRUM-325 inicializan las cuentas existentes. Si la lectura encuentra una cuenta sin plan, devuelve FREE con consumos en cero. `resetAt` queda en `null` si la cuenta todavía no tiene fecha registrada.
+- **Longitud por plan.** `maxMessageChars` expone el tope de puntos de código del mensaje completo que aplica HT-25. Premium devuelve `null` para este tope. Las validaciones generales de `AiChatRequest` se siguen aplicando a cada campo.
+- **Actualización en la UI.** La consulta usa `no-store` en el cliente y en la respuesta HTTP. Cada montaje de Mi plan, cada solicitud de IA completada y cada alta o baja de seguimiento confirmada generan una lectura. Si Mi plan está cerrada, la lectura se ejecuta en segundo plano y se descarta al terminar.
+
 **Aclaración de implementación.** Al inicio de HT-25, el handler compartido en `GlobalExceptionHandler` atiende las cuotas de consultas y recetas. El límite de frecuencia se responde desde `RateLimitFilter`. Lo que ambos caminos compartían era un cuerpo `429` sin código de causa.
