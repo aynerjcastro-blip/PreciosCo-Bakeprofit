@@ -1,0 +1,202 @@
+@import url('https://fonts.googleapis.com/css2?family=Hubot+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap');
+
+/* ============================================================
+   DESIGN TOKENS (paleta, tipografía, espaciado, sombras)
+   ============================================================ */
+:root {
+    /* ------------------------------------------------------------
+       TEMA CLARO (Variables por Defecto)
+       ------------------------------------------------------------ */
+    /* Colores de fondo */
+    --bg-main: #F8FAFC;
+    --bg-surface: #FFFFFF;
+
+    /* Luces del fondo de la página (ver body::before en base.css) */
+    --glow-1: rgb(255 159 28 / 0.16);
+    --glow-2: rgb(80 120 255 / 0.12);
+
+    /* Colores oscuros (header/footer/dark sections) */
+    --color-dark: #0F172A;
+    --color-dark-card: #1E293B;
+    --color-dark-border: #334155;
+    --color-dark-muted: #94A3B8;
+
+    /* Texto */
+    --text-primary: #0F172A;
+    --text-muted: #475569;
+    /* Oscurecido para mejor contraste en modo claro */
+    --text-alternative: #FFF;
+
+    /* Marca (nombres semánticos, no por apariencia) */
+    --color-primary: #FF9F1C;
+    --color-primary-hover: #E08700;
+    --color-primary-soft: #FFF7ED;
+    --color-secondary: #10B981;
+
+    /* 1. Calificación (estrellas) */
+    --color-star: #FF9F1C;
+    --color-star-stroke: #B45309;
+    --color-star-empty: #E2E8F0;
+    /* Añadido para estado vacío */
+
+    /* Bordes */
+    --border-color: #E2E8F0;
+
+    /* Header y footer. Son alias: apuntan a los tokens de superficie, borde y texto, así que
+       cambian solos con el tema (claro, oscuro manual y oscuro del sistema) y NO hace falta
+       redefinirlos en los bloques oscuros. Si algún día el header o el footer deben verse
+       distintos al resto, se cambia aquí una sola línea. */
+    --header-bg: var(--bg-surface);
+    --header-border: var(--border-color);
+    --footer-bg: var(--bg-surface);
+    --footer-border: var(--border-color);
+    --footer-text: var(--text-primary);
+
+    /* Tipografía */
+    --font-heading: 'Hubot Sans', sans-serif;
+    --font-body: 'Mona Sans', sans-serif;
+
+    /* Radios y sombras */
+    --radius-sm: 8px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --shadow-soft: 0 10px 25px -5px rgba(15, 23, 42, 0.05);
+    --shadow-card: 0 20px 30px -10px rgba(15, 23, 42, 0.08);
+
+    /* ============================================================
+       FASE 2: COMPONENTES BASE (SISTEMA DE DISEÑO)
+       Nota para Abisael y Darwin: Utilicen obligatoriamente estas variables.
+       ============================================================ */
+
+    /* 2. Badges de Estado (Fondo pastel con texto oscuro - WCAG AA) */
+    --badge-pendiente-bg: #FEF3C7;
+    --badge-pendiente-text: #92400E;
+
+    --badge-resuelto-bg: #DCFCE7;
+    --badge-resuelto-text: #166534;
+
+    --badge-reportado-bg: #FEE2E2;
+    --badge-reportado-text: #991B1B;
+
+    --badge-eliminado-bg: #F3F4F6;
+    --badge-eliminado-text: #374151;
+
+    /* 3. Alertas / Toasts */
+    --alert-success-bg: #ECFDF5;
+    --alert-success-border: #10B981;
+
+    --alert-error-bg: #FEF2F2;
+    --alert-error-border: #EF4444;
+
+    --alert-info-bg: #EFF6FF;
+    --alert-info-border: #3B82F6;
+
+    /* 4. Modal de Confirmación */
+    --modal-overlay-bg: rgba(15, 23, 42, 0.6);
+    --modal-surface-bg: var(--bg-surface);
+
+    /* 5. Estados UI (Vacío, Cargando, Error) */
+    --state-empty-text: var(--text-muted);
+    --state-loading-spinner: var(--color-primary);
+    --state-error-text: #DC2626;
+
+    /* 6. Accesibilidad básica (Focus Rings) */
+    --focus-ring-color: var(--color-primary);
+}
+
+/* ============================================================
+   TEMA OSCURO (Fallback OS y Manual)
+   Aquí se reescriben las variables para adaptar la UI a modo oscuro.
+   Las dos reglas deben quedar idénticas: la primera sigue al sistema operativo y la segunda
+   al botón del header. Si se cambia una, se cambia la otra.
+   ============================================================ */
+
+/* 1. Preferencia del sistema operativo (Se activa si el usuario tiene su OS en modo oscuro) */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        /* Fondos: página azul noche; superficie (header, footer, tarjetas) más oscura */
+        --bg-main: #121626;
+        --bg-surface: #0e1014;
+
+        /* Luces del fondo de la página (ver body::before en base.css) */
+        --glow-1: rgb(70 110 230 / 0.26);
+        --glow-2: rgb(120 90 230 / 0.16);
+
+        /* Ajuste de color oscuro a claro para mantener coherencia en secciones invertidas */
+        --color-dark: #F8FAFC;
+
+        /* Textos aclarados para contraste sobre fondos oscuros */
+        --text-primary: #F8FAFC;
+        --text-muted: #CBD5E1;
+
+        /* Borde atenuado */
+        --border-color: #2b303c;
+
+        /* Estrellas */
+        --color-star-stroke: #FF9F1C;
+        --color-star-empty: #2b303c;
+
+        /* Badges invertidos (Fondo oscuro intenso con texto muy claro - WCAG AA) */
+        --badge-pendiente-bg: #78350F;
+        --badge-pendiente-text: #FDE68A;
+        --badge-resuelto-bg: #064E3B;
+        --badge-resuelto-text: #A7F3D0;
+        --badge-reportado-bg: #7F1D1D;
+        --badge-reportado-text: #FECACA;
+        --badge-eliminado-bg: #374151;
+        --badge-eliminado-text: #E5E7EB;
+
+        /* Alertas adaptadas al modo oscuro */
+        --alert-success-bg: #064E3B;
+        --alert-error-bg: #7F1D1D;
+        --alert-info-bg: #1E3A8A;
+
+        /* Overlays y estados de error con colores ajustados */
+        --modal-overlay-bg: rgba(0, 0, 0, 0.8);
+        --state-error-text: #F87171;
+    }
+}
+
+/* 2. Switch manual del usuario (Forzado mediante botón en la UI) */
+:root[data-theme="dark"] {
+    /* Fondos: página azul noche; superficie (header, footer, tarjetas) más oscura */
+    --bg-main: #121626;
+    --bg-surface: #0e1014;
+
+    /* Luces del fondo de la página (ver body::before en base.css) */
+    --glow-1: rgb(70 110 230 / 0.26);
+    --glow-2: rgb(120 90 230 / 0.16);
+
+    /* Ajuste de color oscuro a claro para mantener coherencia en secciones invertidas */
+    --color-dark: #F8FAFC;
+
+    /* Textos aclarados para contraste sobre fondos oscuros */
+    --text-primary: #F8FAFC;
+    --text-muted: #CBD5E1;
+
+    /* Borde atenuado */
+    --border-color: #2b303c;
+
+    /* Estrellas */
+    --color-star-stroke: #FF9F1C;
+    --color-star-empty: #2b303c;
+
+    /* Badges invertidos (Fondo oscuro intenso con texto muy claro - WCAG AA) */
+    --badge-pendiente-bg: #78350F;
+    --badge-pendiente-text: #FDE68A;
+    --badge-resuelto-bg: #064E3B;
+    --badge-resuelto-text: #A7F3D0;
+    --badge-reportado-bg: #7F1D1D;
+    --badge-reportado-text: #FECACA;
+    --badge-eliminado-bg: #374151;
+    --badge-eliminado-text: #E5E7EB;
+
+    /* Alertas adaptadas al modo oscuro */
+    --alert-success-bg: #064E3B;
+    --alert-error-bg: #7F1D1D;
+    --alert-info-bg: #1E3A8A;
+
+    /* Overlays y estados de error con colores ajustados */
+    --modal-overlay-bg: rgba(0, 0, 0, 0.8);
+    --state-error-text: #F87171;
+}

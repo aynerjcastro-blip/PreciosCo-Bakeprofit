@@ -1,0 +1,426 @@
+/* ============================================================
+   PANEL DE ADMINISTRACIÓN DE CLIENTES (HU-44)
+   Mismo lenguaje que las pantallas de cuenta: tarjetas con borde fino y botones redondeados.
+   Solo tokens del sistema de diseño, así que se ve bien en claro y en oscuro.
+   ============================================================ */
+
+.page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+}
+
+.header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+
+.title {
+    font-family: var(--font-heading);
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.subtitle {
+    margin-top: 6px;
+    color: var(--text-muted);
+}
+
+/* ---------- Avisos ---------- */
+.notice {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+
+.noticeSuccess {
+    border-color: var(--alert-success-border);
+    background: var(--alert-success-bg);
+    color: var(--badge-resuelto-text);
+}
+
+.noticeWarning {
+    border-color: var(--badge-pendiente-text);
+    background: var(--badge-pendiente-bg);
+    color: var(--badge-pendiente-text);
+}
+
+.noticeError {
+    border-color: var(--alert-error-border);
+    background: var(--alert-error-bg);
+    color: var(--badge-reportado-text);
+}
+
+.noticeClose {
+    flex: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* ---------- Filtros ---------- */
+.filters {
+    display: grid;
+    grid-template-columns: minmax(200px, 2fr) repeat(2, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.control {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.control:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 28%, transparent);
+}
+
+.control:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ---------- Botones ---------- */
+.primary,
+.secondary,
+.danger {
+    padding: 12px 20px;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.primary {
+    background: var(--color-primary);
+    color: #0F172A;
+}
+
+.primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    transform: translateY(-1px);
+}
+
+.secondary {
+    border-color: var(--border-color);
+    background: transparent;
+    color: var(--text-primary);
+}
+
+.secondary:hover:not(:disabled) {
+    background: var(--bg-main);
+}
+
+.danger {
+    background: var(--state-error-text);
+    color: #FFFFFF;
+}
+
+.danger:hover:not(:disabled) {
+    filter: brightness(0.92);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.danger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.danger:focus-visible,
+.rowAction:focus-visible,
+.pagerButton:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+/* ---------- Tabla ---------- */
+.card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+}
+
+/* En pantallas angostas la tabla se desplaza dentro de su tarjeta; la página no */
+.tableWrap {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.table th {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table tbody tr:hover {
+    background: color-mix(in srgb, var(--color-primary) 5%, transparent);
+}
+
+.name {
+    font-weight: 700;
+}
+
+.email {
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.badgeActive {
+    background: var(--badge-resuelto-bg);
+    color: var(--badge-resuelto-text);
+}
+
+.badgeInactive {
+    background: var(--badge-eliminado-bg);
+    color: var(--badge-eliminado-text);
+}
+
+.badgePremium {
+    background: var(--badge-pendiente-bg);
+    color: var(--badge-pendiente-text);
+}
+
+.badgeFree {
+    background: var(--badge-eliminado-bg);
+    color: var(--badge-eliminado-text);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.rowAction {
+    padding: 4px 2px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.rowAction:hover:not(:disabled) {
+    color: var(--color-primary-hover);
+}
+
+.rowActionDanger {
+    color: var(--state-error-text);
+}
+
+.rowAction:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---------- Estados: cargando, vacío y error ---------- */
+.state {
+    padding: 48px 24px;
+    color: var(--state-empty-text);
+    text-align: center;
+}
+
+.stateError {
+    color: var(--state-error-text);
+}
+
+.loadingBar {
+    height: 3px;
+    background: var(--state-loading-spinner);
+    opacity: 0.7;
+}
+
+/* ---------- Paginación ---------- */
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.pagerButtons {
+    display: flex;
+    gap: 8px;
+}
+
+.pagerButton {
+    padding: 8px 14px;
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pagerButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---------- Formularios y diálogos ---------- */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.label {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.hint {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.formError {
+    padding: 10px 14px;
+    border: 1px solid var(--alert-error-border);
+    border-radius: var(--radius-sm);
+    background: var(--alert-error-bg);
+    color: var(--badge-reportado-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.dialogText {
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+.dialogActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+/* ---------- Historial ---------- */
+.timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+    list-style: none;
+}
+
+.timelineItem {
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+}
+
+.timelineAction {
+    font-weight: 800;
+}
+
+.timelineMeta {
+    margin-top: 2px;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+    .page {
+        padding: 28px 16px 64px;
+    }
+
+    .filters {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .primary,
+    .secondary,
+    .danger,
+    .control {
+        transition: none;
+    }
+
+    .primary:hover:not(:disabled) {
+        transform: none;
+    }
+}

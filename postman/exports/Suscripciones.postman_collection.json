@@ -1,0 +1,311 @@
+{
+  "info": {
+    "name": "Suscripciones",
+    "description": "HT-24 y HU-41. Checkout, notificaciones de Checkout Pro y consulta del plan de la cuenta.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "POST Checkout - Intento creado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/subscriptions/checkout",
+        "description": "Usa el JWT de un usuario de prueba con rol USER y plan FREE."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Devuelve 201 con la referencia local y la URL de checkout\", () => {",
+              "  pm.response.to.have.status(201);",
+              "  const response = pm.response.json();",
+              "  pm.expect(response.externalReference).to.match(/^[0-9a-f-]{36}$/i);",
+              "  pm.expect(response.checkoutUrl).to.match(/^https:\\/\\//);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST Checkout - Sin sesión",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/subscriptions/checkout",
+        "description": "El checkout requiere autenticación de usuario.",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Devuelve 401 sin JWT\", () => {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST Webhook - Firma válida",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/payments/webhook/mercadopago?data.id={{mpOrderId}}&type=order",
+        "description": "Usa una Order de sandbox ya acreditada que exista en la base local.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"type\":\"order\",\"action\":\"order.processed\",\"live_mode\":false,\"data\":{\"id\":\"{{mpOrderId}}\"}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const orderId = pm.variables.get(\"mpOrderId\");",
+              "const secret = pm.variables.get(\"mpWebhookSecret\");",
+              "if (!/^ORDTST[A-Z0-9]+$/.test(orderId ?? \"\") || !secret) {",
+              "  throw new Error(\"Configura mpOrderId con una orden de sandbox y mpWebhookSecret con el secreto local.\");",
+              "}",
+              "const requestId = pm.variables.replaceIn(\"{{$guid}}\");",
+              "const timestamp = Math.floor(Date.now() / 1000);",
+              "const manifest = \"id:\" + orderId.toLowerCase() + \";request-id:\" + requestId + \";ts:\" + timestamp + \";\";",
+              "const encoder = new TextEncoder();",
+              "const key = await crypto.subtle.importKey(",
+              "  \"raw\", encoder.encode(secret), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\"]",
+              ");",
+              "const digest = await crypto.subtle.sign(\"HMAC\", key, encoder.encode(manifest));",
+              "const signature = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, \"0\")).join(\"\");",
+              "pm.request.headers.upsert({ key: \"x-request-id\", value: requestId });",
+              "pm.request.headers.upsert({ key: \"x-signature\", value: \"ts=\" + timestamp + \",v1=\" + signature });"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Confirma la entrega con 200 y cuerpo vacío\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.text()).to.equal(\"\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST Webhook - Firma inválida",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-request-id",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "x-signature",
+            "value": "ts={{$timestamp}},v1=0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payments/webhook/mercadopago?data.id={{mpOrderId}}&type=order",
+        "description": "Envía una firma incorrecta para la misma Order de sandbox.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"type\":\"order\",\"action\":\"order.processed\",\"live_mode\":false,\"data\":{\"id\":\"{{mpOrderId}}\"}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Rechaza la firma con 401 y ErrorResponse\", () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json()).to.have.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET Mi plan - Con sesión",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/account/plan",
+        "description": "Consulta el plan y consumo actual con el JWT de una cuenta USER."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Devuelve 200 con plan, consumo y límites sin caché\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+              "  const plan = pm.response.json();",
+              "  pm.expect(plan.plan).to.be.oneOf([\"FREE\", \"PREMIUM\"]);",
+              "  for (const monthly of [plan.aiQueries, plan.recipeQueries]) {",
+              "    pm.expect(monthly).to.include.keys(\"used\", \"limit\", \"resetAt\");",
+              "    pm.expect(monthly.used).to.be.a(\"number\").and.at.least(0);",
+              "    pm.expect(monthly.limit === null || Number.isInteger(monthly.limit)).to.equal(true);",
+              "    pm.expect(monthly.resetAt === null || Number.isFinite(Date.parse(monthly.resetAt))).to.equal(true);",
+              "  }",
+              "  pm.expect(plan.follows.used).to.be.a(\"number\").and.at.least(0);",
+              "  pm.expect(plan.follows.limit === null || Number.isInteger(plan.follows.limit)).to.equal(true);",
+              "  pm.expect(plan.maxMessageChars === null || Number.isInteger(plan.maxMessageChars)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "200 · Plan Gratuito",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/account/plan",
+            "description": "Consulta el plan y consumo actual con el JWT de una cuenta USER."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-store"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"plan\": \"FREE\",\n  \"aiQueries\": {\n    \"used\": 3,\n    \"limit\": 20,\n    \"resetAt\": \"2026-12-20T00:00:00Z\"\n  },\n  \"recipeQueries\": {\n    \"used\": 1,\n    \"limit\": 10,\n    \"resetAt\": \"2026-12-20T00:00:00Z\"\n  },\n  \"follows\": {\n    \"used\": 2,\n    \"limit\": 5\n  },\n  \"maxMessageChars\": 200\n}"
+        }
+      ]
+    },
+    {
+      "name": "GET Mi plan - Sin sesión",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/account/plan",
+        "description": "Comprueba el error JSON cuando el cliente omite el JWT.",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Devuelve 401 con el ErrorResponse estándar\", () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json()).to.include({ status: 401, path: \"/api/account/plan\" });",
+              "  pm.expect(pm.response.json()).to.include.keys(\"timestamp\", \"error\", \"message\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "401 · Sin sesión",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/account/plan",
+            "description": "Comprueba el error JSON cuando el cliente omite el JWT.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"timestamp\": \"2026-11-29T14:00:00\",\n  \"status\": 401,\n  \"error\": \"Unauthorized\",\n  \"message\": \"Acceso no autorizado o cuenta desactivada\",\n  \"path\": \"/api/account/plan\"\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mpOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mpWebhookSecret",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

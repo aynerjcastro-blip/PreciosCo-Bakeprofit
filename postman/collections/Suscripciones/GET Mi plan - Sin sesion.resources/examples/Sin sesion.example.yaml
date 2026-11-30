@@ -1,0 +1,23 @@
+$kind: http-example
+name: 401 · Sin sesión
+auth:
+  type: noauth
+request:
+  method: GET
+  url: "{{baseUrl}}/api/account/plan"
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "timestamp": "2026-11-29T14:00:00",
+        "status": 401,
+        "error": "Unauthorized",
+        "message": "Acceso no autorizado o cuenta desactivada",
+        "path": "/api/account/plan"
+      }

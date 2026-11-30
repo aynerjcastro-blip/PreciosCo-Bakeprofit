@@ -1,0 +1,49 @@
+package com.comprasco.bakeprofit.catalogadmin.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import com.comprasco.bakeprofit.catalog.entity.Product;
+import com.comprasco.bakeprofit.catalog.entity.UnitBase;
+import com.comprasco.bakeprofit.catalog.util.Gtin;
+
+/**
+ * Producto tal como lo ve el administrador en el panel (HT-26, RF67). A diferencia de la respuesta
+ * pública, trae el id de la categoría y de la marca, si exige fórmula médica y la fecha de registro,
+ * que el formulario de edición necesita; no trae precios ni ofertas. El EAN se muestra como en el
+ * empaque (sin el 0 inicial del GTIN-14). En D6 suma los conteos de sus relaciones.
+ */
+public record AdminProductResponse(
+        Long id,
+        String name,
+        String unit,
+        Boolean active,
+        Boolean requiresPrescription,
+        Long categoryId,
+        String categoryName,
+        Long brandId,
+        String brandName,
+        String ean,
+        BigDecimal netContent,
+        UnitBase unitBase,
+        String manufacturerRef,
+        LocalDateTime registrationDate) {
+
+    public static AdminProductResponse from(Product product) {
+        return new AdminProductResponse(
+                product.getId(),
+                product.getName(),
+                product.getUnit(),
+                product.getActive(),
+                product.getRequiresPrescription(),
+                product.getCategory().getId(),
+                product.getCategory().getName(),
+                product.getBrand() != null ? product.getBrand().getId() : null,
+                product.getBrand() != null ? product.getBrand().getName() : null,
+                Gtin.toDisplay(product.getEan()),
+                product.getNetContent(),
+                product.getUnitBase(),
+                product.getManufacturerRef(),
+                product.getRegistrationDate());
+    }
+}
