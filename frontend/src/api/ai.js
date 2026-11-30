@@ -1,4 +1,5 @@
 import { API_ORIGIN } from './http';
+import { invalidateAccountPlan } from './accountPlan';
 import { getToken } from '../utils/auth-helper';
 
 /**
@@ -44,7 +45,11 @@ export function streamAiFacial(payload, onChunk) {
 }
 
 /** Cliente SSE común: errores HTTP (400/429/503) llegan como JSON antes del stream. */
-async function streamAi(path, payload, onChunk) {
+function streamAi(path, payload, onChunk) {
+    return requestAiStream(path, payload, onChunk).finally(invalidateAccountPlan);
+}
+
+async function requestAiStream(path, payload, onChunk) {
     const res = await fetch(`${API_ORIGIN}${path}`, {
         method: 'POST',
         headers: {
@@ -60,6 +65,7 @@ async function streamAi(path, payload, onChunk) {
         const body = await res.json().catch(() => null);
         const error = new Error(body?.message ?? body?.error ?? 'Error en el chat de IA');
         error.status = res.status;
+        error.code = body?.code;
         throw error;
     }
 
@@ -121,7 +127,11 @@ async function streamAi(path, payload, onChunk) {
  * @param {{ section: string, message: string, history: Array }} payload
  * @returns {Promise<{ reply: string, queriesUsed: number, queriesLimit: number, plan: string }>}
  */
-export async function sendAiMessage(payload) {
+export function sendAiMessage(payload) {
+    return requestAiMessage(payload).finally(invalidateAccountPlan);
+}
+
+async function requestAiMessage(payload) {
     const res = await fetch(`${API_ORIGIN}/api/ai/chat`, {
         method: 'POST',
         headers: {
@@ -135,6 +145,7 @@ export async function sendAiMessage(payload) {
         const body = await res.json().catch(() => null);
         const error = new Error(body?.message ?? body?.error ?? 'Error en el chat de IA');
         error.status = res.status;
+        error.code = body?.code;
         throw error;
     }
     return res.json();

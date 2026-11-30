@@ -324,7 +324,7 @@ export default function AiChatDrawer({ section, onClose }) {
                 setQuota(prev => ({ ...prev, queriesUsed: done.queriesUsed, queriesLimit: done.queriesLimit, plan: done.plan }));
             }
         } catch (err) {
-            if (err.status === 429) {
+            if (err.status === 429 && err.code === 'AI_QUOTA_EXCEEDED') {
                 setError(err.message || (asRecipe
                     ? 'Has alcanzado tu límite de recetas este mes.'
                     : 'Has alcanzado tu límite de consultas este mes. Actualiza a Premium para consultas ilimitadas.'));

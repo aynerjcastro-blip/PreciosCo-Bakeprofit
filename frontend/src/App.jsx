@@ -8,6 +8,7 @@ import Search from './pages/Search';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import AdminRoute from './components/layout/AdminRoute';
 import Followed from './pages/Followed';
+import AccountPlan from './pages/AccountPlan';
 import AuthPage from './pages/AuthPage';
 import ForgotPassword from '@/components/password/ForgotPassword';
 import ResetPassword from '@/components/password/ResetPassword';
@@ -47,6 +48,7 @@ export default function App() {
             {/* Rutas Protegidas (Requieren Login) */}
             <Route element={<ProtectedRoute />}>
               <Route path="seguidos" element={<Followed />} />
+              <Route path="mi-plan" element={<AccountPlan />} />
               <Route path="perfil" element={<Profile />} />
             </Route>
 

@@ -2,7 +2,6 @@ package com.comprasco.bakeprofit.ai.facial;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -16,6 +15,7 @@ import com.comprasco.bakeprofit.ai.facial.FacialProductFinder.FacialOption;
 import com.comprasco.bakeprofit.ai.prompt.SectionPrompt;
 import com.comprasco.bakeprofit.ai.service.AiChatService.PreparedChat;
 import com.comprasco.bakeprofit.ai.service.AiQuotaService;
+import com.comprasco.bakeprofit.ai.service.AiRequestMessages;
 import com.comprasco.bakeprofit.auth.entity.User;
 
 /**
@@ -41,9 +41,11 @@ public class FacialAdvisorService {
     private final AiQuotaService quotaService;
     private final SkinProfileExtractor profileExtractor;
     private final FacialProductFinder productFinder;
+    private final AiRequestMessages requestMessages;
 
     public FacialAdvisorService(AiQuotaService quotaService, SkinProfileExtractor profileExtractor,
-            FacialProductFinder productFinder) {
+            FacialProductFinder productFinder, AiRequestMessages requestMessages) {
+        this.requestMessages = requestMessages;
         this.quotaService = quotaService;
         this.profileExtractor = profileExtractor;
         this.productFinder = productFinder;
@@ -54,12 +56,12 @@ public class FacialAdvisorService {
      * @throws com.comprasco.bakeprofit.ai.exception.AiQuotaExceededException si no hay cuota
      */
     public PreparedChat prepare(AiChatRequest request, User user) throws IOException, InterruptedException {
+        List<AiMessage> messages = requestMessages.forPlan(request, user.getPlan());
         int used = quotaService.consume(user); // primero: la extracción ya consume Gemini
         Runnable refund = () -> quotaService.refund(user);
         int limit = quotaService.limitFor(user);
         String plan = user.getPlan().name();
         try {
-            List<AiMessage> messages = buildMessages(request);
             SkinProfile profile = profileExtractor.extract(messages);
 
             if (!profile.facialRequest()) {
@@ -145,16 +147,5 @@ public class FacialAdvisorService {
     private static AiFacialResponse.Option toDto(FacialOption o) {
         String name = o.unit() == null ? o.name() : o.name() + " " + o.unit();
         return new AiFacialResponse.Option(o.productId(), name, o.brand(), o.store(), o.price(), o.url());
-    }
-
-    private static List<AiMessage> buildMessages(AiChatRequest request) {
-        List<AiMessage> messages = new ArrayList<>();
-        if (request.history() != null) {
-            for (AiChatRequest.Turn turn : request.history()) {
-                messages.add(AiMessage.of("assistant".equals(turn.role()) ? "model" : "user", turn.content()));
-            }
-        }
-        messages.add(AiMessage.of("user", request.message()));
-        return messages;
     }
 }

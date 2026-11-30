@@ -34,8 +34,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
         @Query("SELECT u FROM User u WHERE u.id = :userId")
         Optional<User> findByIdForUpdate(@Param("userId") Long userId);
 
-        // Pasarela de pago (PR #75): se perdió en el merge de develop con
-        // integracion-IA
+        @Query(value = "SELECT plan FROM users WHERE id = :userId FOR UPDATE", nativeQuery = true)
+        Optional<String> lockAndReadPlan(@Param("userId") Long userId);
+
         @Modifying
         @Query("UPDATE User u SET u.plan = :plan WHERE u.id = :userId")
         int updatePlan(@Param("userId") Long userId, @Param("plan") Plan plan);

@@ -32,10 +32,12 @@ public class FollowService {
     private final FollowRepository followRepository;
     private final PriceRepository priceRepository;
     private final ProductService productService;
+    private final FollowPlanService planService;
 
     public FollowService(FollowRepository followRepository,
                          PriceRepository priceRepository,
-                         ProductService productService) {
+                         ProductService productService, FollowPlanService planService) {
+        this.planService = planService;
         this.followRepository = followRepository;
         this.priceRepository = priceRepository;
         this.productService = productService;
@@ -53,9 +55,7 @@ public class FollowService {
             throw new FollowNotAllowedException(
                     "No se puede seguir el producto '" + product.getName() + "' porque está inactivo.");
         }
-        if (followRepository.existsByUserIdAndProductId(user.getId(), productId)) {
-            throw new FollowAlreadyExistsException(product.getName());
-        }
+        planService.checkNewFollow(user.getId(), product);
 
         try {
             Follow follow = followRepository.saveAndFlush(Follow.of(user, product, targetPrice));

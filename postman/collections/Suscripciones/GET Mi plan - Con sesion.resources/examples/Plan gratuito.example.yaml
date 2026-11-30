@@ -1,0 +1,26 @@
+$kind: http-example
+name: 200 · Plan Gratuito
+request:
+  method: GET
+  url: "{{baseUrl}}/api/account/plan"
+  headers:
+    - key: Authorization
+      value: Bearer {{token}}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: Cache-Control
+      value: no-store
+  body:
+    type: json
+    content: |-
+      {
+        "plan": "FREE",
+        "aiQueries": {"used": 3, "limit": 20, "resetAt": "2026-12-20T00:00:00Z"},
+        "recipeQueries": {"used": 1, "limit": 10, "resetAt": "2026-12-20T00:00:00Z"},
+        "follows": {"used": 2, "limit": 5},
+        "maxMessageChars": 200
+      }

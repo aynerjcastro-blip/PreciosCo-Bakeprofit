@@ -1,5 +1,6 @@
 package com.comprasco.bakeprofit.core.filter;
 
+import com.comprasco.bakeprofit.core.response.ErrorResponse;
 import com.comprasco.bakeprofit.core.response.ErrorResponseWriter;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.LoadingCache;
@@ -73,8 +74,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (!probe.isConsumed()) {
             long waitSeconds = probe.getNanosToWaitForRefill() / 1_000_000_000;
             response.setHeader("Retry-After", String.valueOf(waitSeconds));
-            errors.write(request, response, HttpStatus.TOO_MANY_REQUESTS,
-                    "Límite de solicitudes excedido. Intenta en %d segundos.".formatted(waitSeconds));
+            ErrorResponse error = ErrorResponse.of(HttpStatus.TOO_MANY_REQUESTS,
+                    "Límite de solicitudes excedido. Intenta en %d segundos.".formatted(waitSeconds), request.getRequestURI());
+            error.setCode("RATE_LIMITED");
+            errors.write(response, error);
             return;
         }
 

@@ -31,6 +31,7 @@ import com.comprasco.bakeprofit.ai.recipe.RecipeIngredientMatcher;
 import com.comprasco.bakeprofit.ai.service.AiChatService;
 import com.comprasco.bakeprofit.ai.service.AiChatService.PreparedChat;
 import com.comprasco.bakeprofit.ai.service.AiQuotaService;
+import com.comprasco.bakeprofit.ai.service.AiRequestMessages;
 import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
 
@@ -51,9 +52,10 @@ class FacialAdvisorServiceTest {
 
     @BeforeEach
     void setUp() {
-        advisor = new FacialAdvisorService(quota, extractor, finder);
+        var messages = new AiRequestMessages(200);
+        advisor = new FacialAdvisorService(quota, extractor, finder, messages);
         chat = new AiChatService(mock(CatalogContextLoader.class), gemini, quota,
-                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class));
+                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class), messages);
         user = new User();
         user.setId(3L);
         user.setPlan(Plan.FREE);

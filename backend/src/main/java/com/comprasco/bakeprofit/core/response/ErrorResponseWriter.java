@@ -21,8 +21,12 @@ public class ErrorResponseWriter {
 
     public void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String message)
             throws IOException {
-        response.setStatus(status.value());
+        write(response, ErrorResponse.of(status, message, request.getRequestURI()));
+    }
+
+    public void write(HttpServletResponse response, ErrorResponse error) throws IOException {
+        response.setStatus(error.getStatus());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), ErrorResponse.of(status, message, request.getRequestURI()));
+        objectMapper.writeValue(response.getOutputStream(), error);
     }
 }
