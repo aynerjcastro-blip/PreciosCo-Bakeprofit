@@ -1,6 +1,7 @@
 package com.comprasco.bakeprofit.core.response;
 
 import java.time.LocalDateTime;
+import com.comprasco.bakeprofit.ai.exception.AiQuotaType;
 import org.springframework.http.HttpStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
@@ -25,6 +26,9 @@ public class ErrorResponse {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String code;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private AiQuotaType quotaType;
 
     public static ErrorResponse of(HttpStatus status, String message, String path) {
         return ErrorResponse.builder().timestamp(LocalDateTime.now()).status(status.value())

@@ -10,7 +10,7 @@
  */
 
 import { getToken } from '../utils/auth-helper';
-import { API_ORIGIN } from './http';
+import { API_ORIGIN, responseError } from './http';
 import { invalidateAccountPlan } from './accountPlan';
 
 const API_BASE = `${API_ORIGIN}/api/follows`;
@@ -52,9 +52,7 @@ async function request(path, { method = 'GET', body } = {}) {
     }
 
     if (!response.ok) {
-        const error = new Error(data?.message || 'No se pudo completar la acción');
-        error.status = response.status;
-        throw error;
+        throw responseError(response, data, 'No se pudo completar la acción', method === 'POST');
     }
     return data;
 }

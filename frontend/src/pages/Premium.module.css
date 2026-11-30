@@ -37,7 +37,7 @@
     width: fit-content;
     padding: 4px 12px;
     border-radius: 999px;
-    background: var(--bg-secondary, #ebedff);
+    background: var(--bg-main);
     color: var(--text-primary);
     font-size: .78rem;
     font-weight: 700;
