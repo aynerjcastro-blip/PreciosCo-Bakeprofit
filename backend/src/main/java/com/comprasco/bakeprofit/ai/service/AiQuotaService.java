@@ -95,4 +95,8 @@ public class AiQuotaService {
     public int getFreeMonthlyLimit() {
         return freeMonthlyLimit;
     }
+
+    public int getFreeMonthlyRecipeLimit() {
+        return freeMonthlyRecipeLimit;
+    }
 }

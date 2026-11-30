@@ -5,8 +5,17 @@
     padding: 40px 24px 80px;
 }
 
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
 .title {
-    margin: 0 0 24px;
+    margin: 0;
     font-family: var(--font-heading);
     font-size: clamp(1.8rem, 3vw, 2.4rem);
     font-weight: 800;
@@ -25,6 +34,26 @@
     border-radius: var(--radius-lg);
     background: var(--bg-surface);
     color: var(--text-primary);
+}
+
+.upgrade {
+    display: inline-block;
+    margin-inline-start: auto;
+    padding: 8px 18px;
+    border-radius: var(--radius-lg);
+    background: #ff9f1c;
+    color: #301900;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.upgrade:hover {
+    background: #ffaf42;
+}
+
+.upgrade:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 3px;
 }
 
 .usage {

@@ -81,13 +81,19 @@ export default function AccountPlan() {
     }, [requestVersion]);
 
     const currentResult = result?.requestVersion === requestVersion ? result : null;
+    const account = currentResult?.account;
 
     return (
         <section className={styles.page} aria-busy={!currentResult}>
-            <h1 className={styles.title}>Mi plan</h1>
+            <header className={styles.heading}>
+                <h1 className={styles.title}>Mi plan</h1>
+                {account?.plan === 'FREE' && (
+                    <Link to="/premium" className={styles.upgrade}>Hazte Premium</Link>
+                )}
+            </header>
             {!currentResult && <p className={styles.state} role="status">Cargando tu plan…</p>}
             {currentResult?.error && <PlanLoadError error={currentResult.error} retry={reload} />}
-            {currentResult?.account && <PlanSummary account={currentResult.account} />}
+            {account && <PlanSummary account={account} />}
         </section>
     );
 }
