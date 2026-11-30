@@ -119,7 +119,7 @@ export default function ClientActivityChart({ points, period, today }) {
                         />
                         <Tooltip
                             content={<ChartTooltip period={period} today={today} />}
-                            cursor={{ fill: 'var(--color-primary-soft)' }}
+                            cursor={{ fill: 'var(--border-color)', fillOpacity: 0.4 }}
                         />
                         {/* Sin animación: la gráfica se refresca sola cada 30 s y no debe «saltar» */}
                         <Bar
