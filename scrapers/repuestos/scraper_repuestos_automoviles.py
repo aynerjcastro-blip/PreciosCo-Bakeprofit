@@ -556,15 +556,15 @@ def scrape_importadora(cliente: ClienteHTTP, consulta: str, limite: int = 15) ->
         if isinstance(ref_list, list) and ref_list and isinstance(ref_list[0], dict):
             ref_id = texto(ref_list[0].get("Value"))
         ref_prod = limpiar_sufijos_ref(p.get("productReference"))
-        # FIX: el referenceId del SKU es la referencia interna del vendedor, no la del
-        # fabricante; antes se etiquetaba siempre OEM_OR_MFG. (Que productReference sea la del
-        # fabricante es NO VERIFICABLE; el gate SCRUM-295 lo trató como tal.)
-        if ref_prod:
-            ref_raw, ref_src = ref_prod, "OEM_OR_MFG"
-        elif ref_id:
-            ref_raw, ref_src = limpiar_sufijos_ref(ref_id), "STORE_INTERNAL"
-        else:
-            ref_raw, ref_src = "", "NONE"
+        # FIX: en Importadora la referencia NO es confiable como del fabricante. En la corrida
+        # del 13bfde97 la mayoría de `productReference` son códigos propios de la tienda
+        # (modelo-tamaño-sufijo de marca, p. ej. 35-65-780-HEL, o códigos de kit) y las pocas
+        # OEM traen un sufijo propio (B6Y1-14-302A-MKT). Se etiqueta STORE_INTERNAL para no
+        # contaminar la identidad por referencia del Sprint 3. Evidencia: muestra de 20 filas
+        # (no es un porcentaje fiable). Si el equipo decide separar el sufijo, es una regla
+        # nueva que debe quedar en DECISIONS.
+        ref_raw = limpiar_sufijos_ref(p.get("productReference")) or limpiar_sufijos_ref(ref_id)
+        ref_src = "STORE_INTERNAL" if ref_raw else "NONE"
         sellers = sku0.get("sellers") or []
         comm = sellers[0].get("commertialOffer") if sellers and isinstance(sellers[0], dict) else {}
         comm = comm if isinstance(comm, dict) else {}
@@ -780,6 +780,16 @@ def construir_reason(ref_raw: str | None, ref_src: str, brand_src: str, notas: l
     return "|".join(partes)
 
 
+def marcas_de_tienda(store_id: int) -> set[str]:
+    """FIX: nombres que identifican a la propia tienda y no son una marca de repuesto
+    (en Importadora, 4 kits de aceite llegaron con brand=IMPORTADORASASOCIADAS)."""
+    info = STORE_MAP.get(store_id, {})
+    host = urlparse(info.get("base", "")).netloc.lower()
+    host = host[4:] if host.startswith("www.") else host
+    nombres = {normalizar_identidad(info.get("nombre")), normalizar_identidad(host.split(".")[0])}
+    return {n for n in nombres if n}
+
+
 def preparar_ofertas(items: list[dict], target: dict, run_id: str, ahora: datetime, stats: dict) -> list[dict]:
     filas = []
     for it in items:
@@ -800,6 +810,11 @@ def preparar_ofertas(items: list[dict], target: dict, run_id: str, ahora: dateti
 
         notas: list[str] = []
         marca_norm = normalizar_marca(it.get("brand_raw")) or None
+        if marca_norm and marca_norm in marcas_de_tienda(target["store_id"]):
+            # FIX: la "marca" es el nombre de la tienda: se trata como ausente (SCRUM-243:
+            # sin marca real la oferta no se descarta, queda con su motivo).
+            marca_norm = None
+            notas.append("MARCA_ES_TIENDA")
         if marca_norm and len(marca_norm) > 100:
             # FIX: truncar la marca fabricaba otra marca; se deja nula con motivo.
             marca_norm, notas = None, notas + ["MARCA_EXCEDE_100"]
@@ -927,6 +942,38 @@ def cargar_targets(conn, solo_tiendas: str) -> list[dict]:
             if STORE_MAP.get(t["store_id"], {}).get("nombre", "").lower() in permitidas
         ]
     return targets
+
+
+def diagnosticar_targets(conn, solo_tiendas: str) -> None:
+    """FIX: cuando no hay targets, explica por qué (antes solo decía "no se encontraron")."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT t.store_id, s.active AS tienda_activa, t.active AS target_activo,
+                       t.category_id, count(*)
+                FROM public.scrape_targets t
+                LEFT JOIN public.stores s ON s.id = t.store_id
+                WHERE t.store_id = ANY(%s)
+                GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4
+                """,
+                (list(STORE_MAP),),
+            )
+            filas = cur.fetchall()
+        conn.rollback()
+    except Exception as e:
+        print(f"[DIAG] no se pudo consultar: {e}")
+        return
+    print("[DIAG] (store_id, stores.active, target.active, category_id) -> cantidad:")
+    for sid, s_act, t_act, cat, n in filas:
+        print(f"[DIAG]   {sid}, {s_act}, {t_act}, {cat} -> {n}")
+    if not filas:
+        print("[DIAG] No hay scrape_targets para las tiendas 16/17/18: el INSERT no se ejecutó en esta base.")
+    if any(f[1] is not True and f[2] is True and f[3] == CATEGORY_ID_REPUESTOS for f in filas):
+        print("[DIAG] Hay targets activos cuya tienda tiene stores.active != true. Active la tienda o "
+              "exporte PERMITIR_TIENDAS_INACTIVAS=1 (prueba previa a encenderla, según DECISIONS).")
+    print(f"[DIAG] SOLO_TIENDAS='{solo_tiendas}' (se comparan nombres en minúsculas: "
+          f"{[v['nombre'] for v in STORE_MAP.values()]})")
 
 
 def abrir_run(conn, run_id: str) -> bool:
@@ -1057,6 +1104,7 @@ def main() -> int:
             # Sin objetivos no se probó nada: se cierra la corrida (vacía) y se falla en voz alta.
             # (Criterio conservador del revisor; DECISIONS solo define el fallo por tienda.)
             print("[ALERTA] No se encontraron scrape_targets activos para repuestos.")
+            diagnosticar_targets(conn, solo_tiendas)
             cerrar_run(conn, run_id)
             return 1
 
