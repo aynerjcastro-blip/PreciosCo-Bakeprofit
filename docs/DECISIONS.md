@@ -514,6 +514,25 @@ React StrictMode se conserva. En desarrollo puede ejecutar efecto → limpieza �
 
 El parche 09 consulta DisconnectedClientHelper de Spring en GlobalExceptionHandler: una desconexión reconocida deja DEBUG breve sin stack trace y no intenta escribir otro JSON sobre la conexión cerrada. Las excepciones reales conservan ERROR/500; las pruebas cubren expresamente aplicación, lectura de archivo, base de datos y API externa. La clasificación no consiste en silenciar todo IOException ni quitar AbortController/StrictMode.
 
+## SCRUM-390 — Validación de robots.txt y términos (Repuestos Automotrices)
+
+| Tienda | URL robots.txt | ¿Permite scraping de producto? | Términos permiten uso de precios | ¿VTEX o adaptador? | Decisión |
+|---|---|---|---|---|---|
+| Importadoras Asociadas | `https://www.importadorasasociadas.com/robots.txt` (HTTP 200) | Sí (rutas de producto/API no bloqueadas; sin `Crawl-delay`) | [Pendiente verificar términos] | VTEX (`/api/catalog_system/pub/products/search`) | [Incluir / Excluir tras términos] |
+| Autoplanet | `https://www.autoplanet.com.co/robots.txt` (HTTP 200) | Sí (rutas de producto no bloqueadas; sin `Crawl-delay`) | [Pendiente verificar términos] | Adaptador propio (HTML / JSON-LD) | [Incluir / Excluir tras términos] |
+| Zona Repuestera | `https://zonarepuestera.com.co/robots.txt` (HTTP 200) | Sí (rutas de producto/API no bloqueadas; sin `Crawl-delay`) | [Pendiente verificar términos] | Adaptador propio (API REST + heurística) | [Incluir / Excluir tras términos] |
+
+## SCRUM-295 — Gate de Datos Repuestos (SCRUM-387, SCRUM-388, SCRUM-389)
+
+- **Metodología (SCRUM-387):** Muestra de 60 productos (20 por tienda: Importadoras Asociadas, Autoplanet y Zona Repuestera) obtenida con consultas semilla de repuestos para automóvil (RN-34, excluyendo motos): `bateria`, `filtro aceite`, `pastillas freno`, `amortiguador`, `bujia`. Normalización RN-32/DP-31 aplicada en origen (`[A-Z0-9]`, mayúsculas, sin espacios/guiones/puntos/tildes) y limpieza de falsos positivos de modelo de vehículo (`L200`, `I25`) y sufijos (`+`, `++`, `=`).
+- **Resultados (SCRUM-388):**
+  - Productos con marca extraíble: **59/60 (98.3%)**
+  - Productos con referencia extraíble: **47/60 (78.3%)**
+  - Parejas únicas `(marca_normalizada, referencia_normalizada)`: **46**
+  - Parejas presentes en ≥ 2 tiendas: **0**
+  - Coincidencia: **0.00%** (umbral fijado: **30%**)
+- **Decisión (SCRUM-389):** Dado que la coincidencia (`0.00%`) está por debajo del umbral del **30%**, **SCRUM-156 se replantea a listado por tienda con buscador por referencia** (en lugar de comparador multi-tienda). Se actualizan/alinean HU-32, HU-33 y HU-34, se corrigen las Jiras 161/163 al alcance exclusivo de automóviles (RN-34) y se respeta `identity-pending-domains` sin publicar precios hasta validar identidades.
+
 ### Migraciones, preflight y pruebas
 
 Orden de las ampliaciones de esta entrega, sobre el esquema base y sus dependencias:

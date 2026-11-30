@@ -20,3 +20,4 @@ Thumbs.db
 # Diagnósticos regenerables del scraper facial
 scrapers/facial/sku_offers.csv
 scrapers/facial/conflictos_tamanos.csv
+#
