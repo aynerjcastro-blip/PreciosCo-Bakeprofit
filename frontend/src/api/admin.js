@@ -2,7 +2,7 @@ import { getToken } from '@/utils/auth-helper';
 import { API_ORIGIN } from './http';
 
 /*
- * Cliente de la administración (HU-44 y HU-45): /api/admin/users y /api/admin/metrics.
+ * Cliente de la administración (HU-44, HU-45 y HU-46): /api/admin/users y /api/admin/metrics.
  * Todas las peticiones llevan el JWT de la sesión; el backend exige el rol ADMIN.
  */
 const ADMIN_USERS = `${API_ORIGIN}/api/admin/users`;
@@ -118,4 +118,22 @@ export function getUserHistory(id, { page = 0, size = 20 } = {}, signal) {
  */
 export function getClientMetrics(period = 'DAY', signal) {
     return request('/clients', { base: ADMIN_METRICS, params: { period }, signal });
+}
+
+/**
+ * Rankings de productos (HU-46): los más seguidos (conteo vigente, sin periodo) y los más buscados
+ * en un periodo. El periodo solo afecta a los más buscados.
+ *
+ * @param {'DAYS_7'|'DAYS_30'|'DAYS_90'} [period] ventana de búsquedas; hoy cuenta como el último día
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{
+ *   generatedAt: string, period: string, from: string, to: string, limit: number,
+ *   mostFollowed: {position: number, productId: number, name: string, brand: string|null,
+ *                  category: string, count: number}[],
+ *   mostSearched: {position: number, productId: number, name: string, brand: string|null,
+ *                  category: string, count: number}[]
+ * }>}
+ */
+export function getProductRankings(period = 'DAYS_30', signal) {
+    return request('/rankings', { base: ADMIN_METRICS, params: { period }, signal });
 }

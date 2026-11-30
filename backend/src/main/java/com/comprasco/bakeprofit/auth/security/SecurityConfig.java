@@ -76,6 +76,9 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook/mercadopago")
                                                 .permitAll()
+                                                // HU-46 (D1): anotar la búsqueda de un producto, también sin sesión
+                                                .requestMatchers(HttpMethod.POST, "/api/metrics/search-hits/*")
+                                                .permitAll()
                                                 .anyRequest().authenticated())
                                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

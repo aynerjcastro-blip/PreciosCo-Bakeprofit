@@ -18,6 +18,7 @@ import Profile from '@/components/profile/Profile';
 import SectionPresentation from './pages/SectionPresentation';
 import Explore from './pages/Explore';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminRankings from './pages/AdminRankings';
 import Contact from './pages/Contact';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
@@ -79,6 +80,7 @@ export default function App() {
                     </Suspense>
                   )}
                 />
+                <Route path="rankings" element={<AdminRankings />} />
               </Route>
             </Route>
           </Route>
