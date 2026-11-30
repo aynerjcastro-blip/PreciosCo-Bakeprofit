@@ -9,6 +9,7 @@ import {
 } from '../components/ui/icons/Sectoricons.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { searchProducts } from '../api/products';
+import { recordSearchHit } from '../api/searchHits';
 import StoreLogo from './StoreLogo.jsx';
 import useSearchCatalog from '../hooks/useSearchCatalog';
 import StoreFilter from '../components/search/StoreFilter/StoreFilter.jsx';
@@ -229,7 +230,8 @@ function OfferRow({ offer, cheapestValue, compare, entering }) {
 /**
  * Tarjeta de resultado: foto y nombre arriba, y debajo una fila por tienda (las 2 más baratas;
  * el resto se despliega). El título es el enlace principal al comparador y "Comparar precios"
- * es un enlace aparte: no se anidan enlaces dentro de otro enlace.
+ * es un enlace aparte: no se anidan enlaces dentro de otro enlace. Ambos anotan la búsqueda
+ * del producto (HU-46, D1) al hacer clic.
  */
 function ProductCard({ product, index = 0, onZoom }) {
     const [expanded, setExpanded] = useState(false);
@@ -257,7 +259,11 @@ function ProductCard({ product, index = 0, onZoom }) {
 
                 <div className={styles['product-card__info']}>
                     <h3 className={styles['product-card__name']}>
-                        <Link to={`/comparador?productId=${product.id}`} className={styles['product-card__name-link']}>
+                        <Link
+                            to={`/comparador?productId=${product.id}`}
+                            className={styles['product-card__name-link']}
+                            onClick={() => recordSearchHit(product.id)}
+                        >
                             {product.name}
                         </Link>
                     </h3>
@@ -287,6 +293,7 @@ function ProductCard({ product, index = 0, onZoom }) {
                     to={`/comparador?productId=${product.id}`}
                     className={styles['product-card__cta']}
                     aria-label={`Comparar precios de ${product.name}`}
+                    onClick={() => recordSearchHit(product.id)}
                 >
                     Comparar precios <span aria-hidden="true">›</span>
                 </Link>
@@ -349,7 +356,10 @@ function ResultsSkeleton() {
     );
 }
 
-/** Destaca, entre los resultados de la página, el producto con mayor diferencia entre tiendas. */
+/**
+ * Destaca, entre los resultados de la página, el producto con mayor diferencia entre tiendas.
+ * Abrirlo también cuenta como una búsqueda del producto (HU-46, D1).
+ */
 function SavingsBanner({ products }) {
     let top = null;
     for (const product of products) {
@@ -361,7 +371,11 @@ function SavingsBanner({ products }) {
     const percent = Math.round((saving / Number(top.maxPrice)) * 100);
 
     return (
-        <Link to={`/comparador?productId=${top.id}`} className={styles['savings-banner']}>
+        <Link
+            to={`/comparador?productId=${top.id}`}
+            className={styles['savings-banner']}
+            onClick={() => recordSearchHit(top.id)}
+        >
             <span className={styles['savings-banner__tag']}>Mayor ahorro en esta página · {percent} % menos</span>
             <span className={styles['savings-banner__text']}>
                 {top.name}: ahorras hasta <strong>{formatCop(saving)}</strong>
