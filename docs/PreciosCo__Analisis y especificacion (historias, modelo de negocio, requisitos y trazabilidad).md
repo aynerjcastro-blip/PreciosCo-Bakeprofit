@@ -484,7 +484,9 @@ Como visitante, quiero entrar a la sección de repuestos para automóviles y ver
 
 HU-35 (SCRUM-305) se retoma en el Sprint 4 después de que el flujo de pagos funcione de punta a punta. HU-36 permanece en backlog, según DP-38.
 
-**HU-35 · Filtrar por marca** — RF06 (completa el filtro por marca que no cubrieron HU-06a ni HU-06b) · OB-01, OB-02 · S
+**HU-35 · Filtrar por marca** — RF06 (completa el filtro por marca que no cubrieron HU-06a ni HU-06b) · OB-01, OB-02 · M
+
+- Las opciones de marca vienen de `GET /api/brands`, limitadas a la sección y, si existe, a la categoría seleccionadas.
 
 Como visitante, quiero filtrar los resultados por marca, para quedarme solo con los productos de las marcas que me interesan.
 
@@ -674,7 +676,7 @@ Los requisitos se agrupan por módulo y conservan su numeración. DEBE indica ob
 | ID | Nombre | Actor | Fase | Requisito |
 | --- | --- | --- | --- | --- |
 | RF05 | Buscar productos | ACT-01, 02 | 1 | El sistema DEBE permitir buscar productos por nombre, marca o categoría, y los repuestos también por su referencia o código del fabricante. |
-| RF06 | Filtrar resultados | ACT-01, 02 | 1 | El sistema DEBE filtrar por precio, establecimiento, marca y categoría. Con una sección seleccionada, las opciones de categoría y tienda DEBEN limitarse a esa sección; cambiarla limpia filtros incompatibles y reinicia la página. |
+| RF06 | Filtrar resultados | ACT-01, 02 | 1 | El sistema DEBE filtrar por precio, establecimiento, marca y categoría y, mediante una lista de marcas del alcance de la sección y categoría, filtrar por `brandId`. Con una sección seleccionada, las opciones de categoría y tienda DEBEN limitarse a esa sección; cambiarla limpia filtros incompatibles y reinicia la página. |
 | RF07 | Comparar precios | ACT-01, 02 | 1 | El sistema DEBE mostrar, para un producto, el precio registrado en cada establecimiento donde esté disponible. |
 | RF08 | Identificar mejor opción | ACT-01, 02 | 1 | El sistema DEBE resaltar el establecimiento con el menor precio registrado más reciente del producto consultado. |
 | RF09 | Ordenar resultados | ACT-01, 02 | 1 | El comparador DEBE mostrar los precios de un producto de menor a mayor. La búsqueda DEBE ordenar productos por porcentaje de ahorro, con desempate por nombre e ID (DP-36, DP-39); no exige un selector de orden en la interfaz. |
@@ -915,7 +917,7 @@ Cada requisito se verifica con un criterio de «pasa si…»; los valores con as
 | RF03 | OB-01, OB-05 | RN-08 | Llega el enlace y deja de servir a los 30 minutos\* |
 | RF04 | OB-01, OB-05 | — | El nombre nuevo aparece en el perfil |
 | RF05 | OB-01, OB-02 | RN-05 | Todo resultado coincide con el nombre, la marca o la categoría buscados; una referencia de repuesto escrita con o sin guiones devuelve el repuesto con esa referencia |
-| RF06 | OB-01, OB-02 | RN-05 | Filtrar por Éxito y precio máximo deja solo esos productos; un producto barato en otra tienda pero caro en Éxito no aparece; un mínimo mayor que el máximo responde 400 |
+| RF06 | OB-01, OB-02 | RN-05 | Filtrar por Éxito y precio máximo deja solo esos productos; un producto barato en otra tienda pero caro en Éxito no aparece; un mínimo mayor que el máximo responde 400. Filtrar por `brandId` deja solo esa marca; un producto sin marca no aparece con el filtro; la lista de marcas depende de sección y categoría. |
 | RF07 | OB-01, OB-02 | RN-02, RN-04 | Un producto vendido en 3 tiendas muestra los 3 precios |
 | RF08 | OB-02 | RN-03 | Se resalta la tienda de menor precio más reciente |
 | RF09 | OB-02 | RN-03 | En el comparador cada precio es menor o igual al siguiente; la búsqueda respeta el ahorro porcentual y sus desempates |
@@ -1049,6 +1051,7 @@ Este registro reúne acuerdos definidos y decisiones que conservan un valor prov
 | DP-58 | Código de bloqueo por longitud en plan Gratuito | 400 con code MESSAGE_TOO_LONG_FREE_PLAN. Se adopta para que el frontend lo distinga de otras validaciones. Excepción a RNF08, porque es un bloqueo de plan y no un dato inválido. | RF60, RNF08, HU-43 |
 | DP-59 | Medición del tope y límite del historial | El tope de 200 se mide sobre el mensaje nuevo, sin historial. El historial enviado se acota en el servidor con `app.ai-chat.max-history-messages` (`AI_CHAT_MAX_HISTORY_MESSAGES`, valor confirmado: 10 últimos turnos). | RN-36, RF60, HU-41, HU-43 |
 | DP-60 | Distinción de cuota | CONSULTA o RECETA en `quotaType` | RF60, HU-43 |
+| DP-61 | Opciones de marca para la búsqueda | Endpoint público de solo lectura `GET /api/brands`, con `sectionId` obligatorio y `categoryId` opcional. El filtro usa `brandId`. No es el CRUD del panel (EP-09). | RF05, RF06, HU-35 |
 
 ### Anexo C. Criterios de aceptación de la ingesta y la navegación
 

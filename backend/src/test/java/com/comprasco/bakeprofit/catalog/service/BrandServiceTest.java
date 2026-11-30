@@ -3,6 +3,7 @@ package com.comprasco.bakeprofit.catalog.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -35,7 +36,7 @@ class BrandServiceTest {
 
     @BeforeEach
     void setUp() {
-        brandService = new BrandService(brandRepository);
+        brandService = new BrandService(brandRepository, mock(CategoryService.class));
     }
 
     @Test

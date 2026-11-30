@@ -95,3 +95,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
 }
+summary.store-filter__label {
+    display: list-item;
+    cursor: pointer;
+}
