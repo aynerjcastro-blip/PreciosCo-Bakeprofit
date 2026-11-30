@@ -84,4 +84,14 @@ public class User {
     @Generated
     @Column(name = "ai_recipes_used", nullable = false)
     private Integer aiRecipesUsed;
+
+    
+    /**
+     * Última petición autenticada del cliente (HU-45). Solo la escribe UserActivityService con una
+     * consulta propia, por eso no se inserta ni se actualiza desde la entidad.
+     */
+    @Column(name = "last_active_at", insertable = false, updatable = false)
+    private OffsetDateTime lastActiveAt;
+
+
 }
