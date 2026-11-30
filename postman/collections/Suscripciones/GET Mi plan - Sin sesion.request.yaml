@@ -1,0 +1,17 @@
+$kind: http-request
+name: GET Mi plan - Sin sesión
+description: Comprueba el error JSON cuando el cliente omite el JWT.
+url: "{{baseUrl}}/api/account/plan"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Devuelve 401 con el ErrorResponse estándar", () => {
+        pm.response.to.have.status(401);
+        pm.expect(pm.response.json()).to.include({ status: 401, path: "/api/account/plan" });
+        pm.expect(pm.response.json()).to.include.keys("timestamp", "error", "message");
+      });
+order: 6000

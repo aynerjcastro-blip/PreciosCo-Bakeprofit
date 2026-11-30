@@ -59,6 +59,9 @@ public class Follow {
     @Column(nullable = false)
     private Boolean notificationActive;
 
+    @Column(name = "blocked_by_plan", nullable = false)
+    private boolean blockedByPlan;
+
     // null = avisar ante cualquier reducción
     @Column(precision = 12, scale = 2)
     private BigDecimal targetPrice;

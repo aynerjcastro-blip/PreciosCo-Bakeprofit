@@ -6,6 +6,7 @@
  */
 
 import { Link } from 'react-router-dom';
+import { FacebookIcon, InstagramIcon, XIcon } from '@/components/ui/icons/SocialIcons';
 
 // Importación del módulo CSS para encapsular los estilos y evitar colisiones
 import styles from './Footer.module.css';
@@ -42,8 +43,9 @@ export default function Footer() {
                 <nav className={styles['site-footer__nav']} aria-label="Navegación del pie de página">
                     {/* Grupo 1: Enlaces principales de la plataforma */}
                     <div className={styles['site-footer__nav-group']}>
-                        <Link to="/sobre-nosotros">Quiénes somos</Link>
-                        <Link to="/como-funciona">Cómo funciona</Link>
+                        {/* Son secciones de la portada (Home.jsx), no páginas aparte */}
+                        <Link to="/#sobre-nosotros">Quiénes somos</Link>
+                        <Link to="/#como-funciona">Cómo funciona</Link>
                         <Link to="/contacto">Contáctanos</Link>
                     </div>
                     {/* Grupo 2: Accesos rápidos a categorías o funcionalidades */}
@@ -57,14 +59,13 @@ export default function Footer() {
                 {/* 3. Sección de Redes Sociales */}
                 <div className={styles['site-footer__social']} aria-label="Redes sociales">
                     <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className={styles['social-link']} aria-label="Facebook">
-                        {/* Se asume el uso de una clase de ícono global o puedes insertar un SVG directo */}
-                        <span className="icon icon--facebook" aria-hidden="true">f</span>
+                        <FacebookIcon />
                     </a>
                     <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className={styles['social-link']} aria-label="Instagram">
-                        <span className="icon icon--instagram" aria-hidden="true">ig</span>
+                        <InstagramIcon />
                     </a>
-                    <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className={styles['social-link']} aria-label="Twitter">
-                        <span className="icon icon--twitter" aria-hidden="true">x</span>
+                    <a href="https://x.com" target="_blank" rel="noopener noreferrer" className={styles['social-link']} aria-label="X (antes Twitter)">
+                        <XIcon />
                     </a>
                 </div>
             </div>

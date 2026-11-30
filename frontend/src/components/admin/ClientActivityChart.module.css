@@ -1,0 +1,101 @@
+/* ============================================================
+   GRÁFICA DE CLIENTES ACTIVOS (HU-45)
+   Solo tokens del sistema de diseño: se ve bien en claro y en oscuro.
+   ============================================================ */
+
+.figure {
+    margin: 0;
+}
+
+.chart {
+    width: 100%;
+    height: 320px;
+}
+
+/* ---------- Leyenda ---------- */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-bottom: 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.legendItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.swatchClients {
+    background: var(--color-primary);
+}
+
+.swatchAverage {
+    background: var(--color-secondary);
+}
+
+/* ---------- Tooltip ---------- */
+.tooltip {
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-soft);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+
+.tooltipTitle {
+    margin: 0 0 6px;
+    font-weight: 700;
+}
+
+.tooltipTag {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.tooltipRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0;
+}
+
+/* ---------- Sin datos ---------- */
+.empty {
+    padding: 48px 16px;
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    text-align: center;
+}
+
+/* ---------- Tabla para lectores de pantalla ---------- */
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 640px) {
+    .chart {
+        height: 260px;
+    }
+}

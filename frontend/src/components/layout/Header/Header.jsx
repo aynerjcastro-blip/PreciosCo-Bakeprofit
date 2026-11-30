@@ -85,7 +85,10 @@ export default function Header() {
     const userPanel = usePresence(userMenuOpen, PANEL_EXIT_MS);
 
     // Permisos derivados: solo los usuarios estándar pueden interactuar con seguimientos
-    const canFollow = isAuthenticated && user?.role === 'USER';
+    const isConsumer = isAuthenticated && user?.role === 'USER';
+
+    // El panel de administración de clientes (HU-44) solo se ofrece al rol ADMIN
+    const isAdmin = isAuthenticated && user?.role === 'ADMIN';
 
     // El atajo de búsqueda se oculta donde ya hay un buscador principal (inicio, /buscar) o
     // donde estorba (login y registro).
@@ -179,6 +182,16 @@ export default function Header() {
                     aria-label="Secciones"
                 >
                     <ul className={styles['site-nav__list']}>
+                        <li>
+                            <Link
+                                to="/explorar"
+                                className={`${styles['site-nav__link']} ${styles['site-nav__link--explore']} ${location.pathname === '/explorar' ? styles['site-nav__link--active'] : ''}`}
+                                aria-current={location.pathname === '/explorar' ? 'page' : undefined}
+                                onClick={closeMenus}
+                            >
+                                    Explorar
+                            </Link>
+                        </li>
                         {NAV_ITEMS.map((item) => {
                             const active = activeSlug === item.slug;
                             return (
@@ -208,7 +221,7 @@ export default function Header() {
                     <ThemeToggle />
 
                     {/* Campana de avisos: exclusiva para roles con permiso (USER) */}
-                    {canFollow && <NotificationBell />}
+                    {isConsumer && <NotificationBell />}
 
                     {/* Contenedor del Menú de Perfil/Autenticación */}
                     <div className={styles['user-menu']} ref={userMenuRef}>
@@ -265,11 +278,23 @@ export default function Header() {
                                             Mi Perfil
                                         </Link>
 
-                                        {canFollow && (
+                                        {isAdmin && (
+                                            <>
+                                                <div className={styles['user-menu__divider']}></div>
+                                                <Link to="/admin" className={styles['user-menu__item']} role="menuitem" onClick={closeMenus}>
+                                                    Dashboard
+                                                </Link>
+                                            </>
+                                        )}
+
+                                        {isConsumer && (
                                             <>
                                                 <div className={styles['user-menu__divider']}></div>
                                                 <Link to="/seguidos" className={styles['user-menu__item']} role="menuitem" onClick={closeMenus}>
                                                     Seguidos
+                                                </Link>
+                                                <Link to="/mi-plan" className={styles['user-menu__item']} role="menuitem" onClick={closeMenus}>
+                                                    Mi plan
                                                 </Link>
                                             </>
                                         )}

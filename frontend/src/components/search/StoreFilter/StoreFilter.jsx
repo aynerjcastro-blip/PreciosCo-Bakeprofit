@@ -14,35 +14,37 @@ export default function StoreFilter({ stores, selectedIds, counts, onToggle, onC
     if (stores.length === 0) return null;
 
     return (
-        <div className={styles['store-filter']} role="group" aria-labelledby="store-filter-label">
-            <div className={styles['store-filter__head']}>
-                <span id="store-filter-label" className={styles['store-filter__label']}>Tiendas</span>
-                {selectedIds.length > 0 && (
-                    <button type="button" className={styles['store-filter__clear']} onClick={onClear}>
-                        Todas
-                    </button>
-                )}
-            </div>
+        <details className={styles['store-filter']} open>
+            <summary id="store-filter-label" className={styles['store-filter__label']}>Tiendas</summary>
+            <div role="group" aria-labelledby="store-filter-label">
+                <div className={styles['store-filter__head']}>
+                    {selectedIds.length > 0 && (
+                        <button type="button" className={styles['store-filter__clear']} onClick={onClear}>
+                            Todas
+                        </button>
+                    )}
+                </div>
 
-            <ul className={styles['store-filter__options']}>
-                {stores.map((store) => {
-                    const id = String(store.id);
-                    const count = counts?.[id];
-                    return (
-                        <li key={id}>
-                            <label className={styles['store-filter__option']}>
-                                <input
-                                    type="checkbox"
-                                    checked={selectedIds.includes(id)}
-                                    onChange={() => onToggle(id)}
-                                />
-                                <span className={styles['store-filter__name']}>{store.name}</span>
-                                {count !== undefined && <span className={styles['store-filter__count']}>{count}</span>}
-                            </label>
-                        </li>
-                    );
-                })}
-            </ul>
-        </div>
+                <ul className={styles['store-filter__options']}>
+                    {stores.map((store) => {
+                        const id = String(store.id);
+                        const count = counts?.[id];
+                        return (
+                            <li key={id}>
+                                <label className={styles['store-filter__option']}>
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedIds.includes(id)}
+                                        onChange={() => onToggle(id)}
+                                    />
+                                    <span className={styles['store-filter__name']}>{store.name}</span>
+                                    {count !== undefined && <span className={styles['store-filter__count']}>{count}</span>}
+                                </label>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        </details>
     );
 }

@@ -1,14 +1,16 @@
 package com.comprasco.bakeprofit.catalog.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.comprasco.bakeprofit.catalog.entity.Brand;
+import com.comprasco.bakeprofit.catalog.dto.BrandResponse;
 import com.comprasco.bakeprofit.catalog.repository.BrandRepository;
 
 /**
- * Único creador de marcas. No expone endpoints: la administración de marcas
- * es del panel administrativo (EP-09).
+ * Resuelve marcas por nombre y lista las disponibles como filtro de búsqueda.
  */
 @Service
 @Transactional(readOnly = true)
@@ -18,9 +20,18 @@ public class BrandService {
             "La marca '%s' no se encontró después de registrarla.";
 
     private final BrandRepository brandRepository;
+    private final CategoryService categoryService;
 
-    public BrandService(BrandRepository brandRepository) {
+    public BrandService(BrandRepository brandRepository, CategoryService categoryService) {
         this.brandRepository = brandRepository;
+        this.categoryService = categoryService;
+    }
+
+    public List<BrandResponse> findInSearchScope(Long sectionId, Long categoryId) {
+        categoryService.requireSearchScope(sectionId, categoryId);
+        return brandRepository.findInSearchScope(sectionId, categoryId).stream()
+                .map(BrandResponse::from)
+                .toList();
     }
 
     /**

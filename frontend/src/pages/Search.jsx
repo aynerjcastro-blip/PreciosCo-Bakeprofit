@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { findBrands } from '../api/brands';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import styles from './Search.module.css';
 import {
     CartIcon,
@@ -112,14 +113,16 @@ function savingOf(product) {
     return Math.max(0, Number(product.maxPrice) - Number(product.minPrice));
 }
 
-// Foto del producto; sin imagen (o si no carga) se muestra un marcador
-function Thumb({ src, alt }) {
+// Foto del producto; sin imagen (o si no carga) se muestra un marcador.
+// Si tiene onClick, se envuelve en un botón para abrir el lightbox.
+function Thumb({ src, alt, onZoom }) {
     const [failed, setFailed] = useState(false);
 
     if (!src || failed) {
         return <span className={styles['product-card__placeholder']} aria-hidden="true">🛒</span>;
     }
-    return (
+
+    const img = (
         <img
             className={styles['product-card__image']}
             src={src}
@@ -129,6 +132,20 @@ function Thumb({ src, alt }) {
             onError={() => setFailed(true)}
         />
     );
+
+    if (onZoom) {
+        return (
+            <button
+                type="button"
+                className={styles['product-card__zoom']}
+                onClick={() => onZoom(src, alt)}
+                aria-label={`Ver imagen de ${alt} en grande`}
+            >
+                {img}
+            </button>
+        );
+    }
+    return img;
 }
 
 // Cuántas tiendas se ven de entrada; el resto se despliega con "Ver N tiendas más"
@@ -215,7 +232,7 @@ function OfferRow({ offer, cheapestValue, compare, entering }) {
  * el resto se despliega). El título es el enlace principal al comparador y "Comparar precios"
  * es un enlace aparte: no se anidan enlaces dentro de otro enlace.
  */
-function ProductCard({ product, index = 0 }) {
+function ProductCard({ product, index = 0, onZoom }) {
     const [expanded, setExpanded] = useState(false);
 
     const offers = product.offers ?? [];
@@ -236,7 +253,7 @@ function ProductCard({ product, index = 0 }) {
         >
             <header className={styles['product-card__head']}>
                 <div className={styles['product-card__media']}>
-                    <Thumb src={product.imageUrl} alt="" />
+                    <Thumb src={product.imageUrl} alt={product.name} onZoom={onZoom} />
                 </div>
 
                 <div className={styles['product-card__info']}>
@@ -366,6 +383,8 @@ export default function Search() {
     // o el boton "Buscar y comparar" de la pagina de una seccion, que abre /buscar?sector=<slug>).
     const urlQuery = searchParams.get('q');
     const urlSector = searchParams.get('sector');
+    const selectedBrand = searchParams.get('marca');
+    const [brandOptions, setBrandOptions] = useState(null);
 
     // Filtros de tienda, precio y página: la URL es su única fuente de verdad (sin estado local)
     const selectedStoreIds = searchParams.getAll(PARAM_STORE);
@@ -399,6 +418,19 @@ export default function Search() {
     const [resultScope, setResultScope] = useState(null);
     // Solo en pantallas angostas: el panel de filtros se abre y se cierra
     const [filtersOpen, setFiltersOpen] = useState(false);
+
+    // Lightbox: ver imagen del producto en grande
+    const [lightbox, setLightbox] = useState(null);
+    const openLightbox = useCallback((src, alt) => {
+        if (src) setLightbox({ src, alt });
+    }, []);
+    const closeLightbox = useCallback(() => setLightbox(null), []);
+    useEffect(() => {
+        if (!lightbox) return;
+        const handleKey = (e) => { if (e.key === 'Escape') closeLightbox(); };
+        document.addEventListener('keydown', handleKey);
+        return () => document.removeEventListener('keydown', handleKey);
+    }, [lightbox, closeLightbox]);
 
     // =========================================================================
     // SINCRONIZACION CON LA URL
@@ -470,11 +502,38 @@ export default function Search() {
     const catalogReady = catalog.status === 'ready';
     const categoryId = categories.some((category) => category.id === selectedCategoryId)
         ? selectedCategoryId : null;
+    const brandScope = sectionId == null ? null : JSON.stringify([sectionId, categoryId]);
+    const currentBrands = brandOptions?.scope === brandScope ? brandOptions.items : null;
+    const brandId = currentBrands?.some(brand => String(brand.id) === selectedBrand) ? selectedBrand : null;
+
+    useEffect(() => {
+        if (brandScope === null) return;
+        const controller = new AbortController();
+        findBrands({ sectionId, categoryId, signal: controller.signal })
+            .then(items => {
+                if (!controller.signal.aborted) setBrandOptions({ scope: brandScope, items });
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setBrandOptions({ scope: brandScope, items: null });
+            });
+        return () => controller.abort();
+    }, [brandScope, sectionId, categoryId]);
+
+    useEffect(() => {
+        if (!currentBrands || selectedBrand === null || brandId !== null) return;
+        setSearchParams(current => {
+            const next = new URLSearchParams(current);
+            next.delete('marca');
+            next.delete(PARAM_PAGE);
+            return next;
+        }, { replace: true });
+    }, [currentBrands, selectedBrand, brandId, setSearchParams]);
+
     const validStoreKey = selectedStoreIds
         .filter((selectedId) => stores.some((store) => String(store.id) === selectedId))
         .join(STORE_SEPARATOR);
     const requestScope = JSON.stringify([
-        selectedSectorId, sectionId, categoryId, validStoreKey, searchTerm,
+        selectedSectorId, sectionId, categoryId, brandId, validStoreKey, searchTerm,
         minPrice, maxPrice, pageNumber,
     ]);
     const hasTerm = searchTerm.trim() !== '';
@@ -490,8 +549,8 @@ export default function Search() {
 
     const status = isIdle ? 'idle' : isSoon ? 'soon'
         : catalog.status === 'unavailable' ? 'unknown-section'
-        : catalog.status === 'error' ? 'filters-error'
-        : !catalogReady || resultScope !== requestScope ? 'loading' : fetchStatus;
+            : catalog.status === 'error' ? 'filters-error'
+                : !catalogReady || resultScope !== requestScope ? 'loading' : fetchStatus;
     const products = status === 'success' ? fetchedProducts : [];
 
     // =========================================================================
@@ -541,6 +600,7 @@ export default function Search() {
                     {
                         name: hasTerm ? searchTerm.trim() : undefined,
                         categoryId,
+                        brandId,
                         sectionId,
                         storeIds,
                         minPrice,
@@ -584,7 +644,7 @@ export default function Search() {
             clearTimeout(debounceTimer);
             controller.abort();
         };
-    }, [isIdle, isSoon, isComposing, catalogReady, hasTerm, searchTerm, categoryId, sectionId,
+    }, [isIdle, isSoon, isComposing, catalogReady, hasTerm, searchTerm, categoryId, sectionId, brandId,
         storeKey, validStoreKey, minPrice, maxPrice, pageNumber, requestScope]);
 
     // =========================================================================
@@ -594,7 +654,10 @@ export default function Search() {
         setSelectedCategoryId(null);
         setSelectedSectorId(null);
         setShowAll(true);
-        changeFilters((next) => next.delete('sector'));
+        changeFilters((next) => {
+            next.delete('sector');
+            next.delete('marca');
+        });
     }
 
     // La URL conserva el sector activo y cambiarlo limpia las tiendas y la página anteriores.
@@ -605,6 +668,7 @@ export default function Search() {
         setSelectedCategoryId(null);
         changeFilters((next) => {
             setOrDelete(next, 'sector', nextSectorId);
+            next.delete('marca');
             next.delete(PARAM_STORE);
         });
     }
@@ -647,7 +711,7 @@ export default function Search() {
     }
 
     const activeFilterCount =
-        (categoryId !== null ? 1 : 0)
+        (categoryId !== null ? 1 : 0) + (brandId !== null ? 1 : 0)
         + (validStoreKey ? validStoreKey.split(STORE_SEPARATOR).length : 0)
         + (minPrice !== '' || maxPrice !== '' ? 1 : 0);
 
@@ -657,6 +721,7 @@ export default function Search() {
         setShowAll(false);
         changeFilters((next) => {
             next.delete(PARAM_STORE);
+            next.delete('marca');
             next.delete(PARAM_MIN_PRICE);
             next.delete(PARAM_MAX_PRICE);
         });
@@ -766,33 +831,6 @@ export default function Search() {
                             )}
                             {catalogReady && categories.length === 0 && <p>No hay categorías activas disponibles.</p>}
                             {catalogReady && stores.length === 0 && <p>No hay tiendas activas disponibles.</p>}
-                            {categories.length > 0 && (
-                                <div className={styles['filter-card']} role="radiogroup" aria-labelledby="categoria-label">
-                                    <span id="categoria-label" className={styles['filter-card__title']}>Categoría</span>
-                                    <label className={styles['filter-option']}>
-                                        <input
-                                            type="radio"
-                                            name="categoria"
-                                            checked={noFilters}
-                                            onChange={clearCategory}
-                                        />
-                                        <span>Todas</span>
-                                    </label>
-                                    {categories.map((cat) => (
-                                        <label key={cat.id} className={styles['filter-option']}>
-                                            <input
-                                                type="radio"
-                                                name="categoria"
-                                                checked={categoryId === cat.id}
-                                                onChange={() => toggleCategory(cat.id)}
-                                            />
-                                            <span>{cat.name}</span>
-                                        </label>
-                                    ))}
-                                </div>
-                            )}
-
-                            {/* HU-06b: tienda y precio se resuelven en el backend */}
                             <div className={styles['filter-card']}>
                                 <StoreFilter
                                     stores={stores}
@@ -801,6 +839,54 @@ export default function Search() {
                                     onClear={clearStores}
                                 />
                             </div>
+                            {categories.length > 0 && (
+                                <details className={styles['filter-card']} open>
+                                    <summary id="categoria-label" className={styles['filter-card__title']}>Categoría</summary>
+                                    <div role="radiogroup" aria-labelledby="categoria-label">
+                                        <label className={styles['filter-option']}>
+                                            <input
+                                                type="radio"
+                                                name="categoria"
+                                                checked={noFilters}
+                                                onChange={clearCategory}
+                                            />
+                                            <span>Todas</span>
+                                        </label>
+                                        {categories.map((cat) => (
+                                            <label key={cat.id} className={styles['filter-option']}>
+                                                <input
+                                                    type="radio"
+                                                    name="categoria"
+                                                    checked={categoryId === cat.id}
+                                                    onChange={() => toggleCategory(cat.id)}
+                                                />
+                                                <span>{cat.name}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </details>
+                            )}
+
+                            {currentBrands?.length > 0 && (
+                                <details className={styles['filter-card']} open>
+                                    <summary id="marca-label" className={styles['filter-card__title']}>Marca</summary>
+                                    <div role="radiogroup" aria-labelledby="marca-label">
+                                        <label className={styles['filter-option']}>
+                                            <input type="radio" name="marca" checked={brandId === null}
+                                                onChange={() => changeFilters(next => next.delete('marca'))} />
+                                            <span>Todas</span>
+                                        </label>
+                                        {currentBrands.map(brand => (
+                                            <label key={brand.id} className={styles['filter-option']}>
+                                                <input type="radio" name="marca" checked={String(brand.id) === brandId}
+                                                    onChange={() => changeFilters(next => next.set('marca', String(brand.id)))} />
+                                                <span>{brand.name}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </details>
+                            )}
+
                             <div className={styles['filter-card']}>
                                 <PriceRangeFilter min={minPrice} max={maxPrice} onApply={applyPriceRange} />
                             </div>
@@ -903,7 +989,7 @@ export default function Search() {
                             )}
 
                             {status === 'success' && products.map((product, index) => (
-                                <ProductCard key={product.id} product={product} index={index} />
+                                <ProductCard key={product.id} product={product} index={index} onZoom={openLightbox} />
                             ))}
                         </div>
 
@@ -913,6 +999,21 @@ export default function Search() {
                     </section>
                 </div>
             </div>
+
+            {/* ── Lightbox: imagen del producto en grande ── */}
+            {lightbox && (
+                <div className={styles.lightboxOverlay} onClick={closeLightbox}
+                    role="dialog" aria-modal="true" aria-label={lightbox.alt}>
+                    <button type="button" className={styles.lightboxClose}
+                        onClick={closeLightbox} aria-label="Cerrar">
+                        ✕
+                    </button>
+                    <img src={lightbox.src} alt={lightbox.alt}
+                        className={styles.lightboxImage}
+                        onClick={(e) => e.stopPropagation()}
+                        referrerPolicy="no-referrer" />
+                </div>
+            )}
         </div>
     );
 }

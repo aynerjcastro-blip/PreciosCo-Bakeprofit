@@ -15,17 +15,24 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.security.CurrentUser;
+import com.comprasco.bakeprofit.core.response.ErrorResponse;
 import com.comprasco.bakeprofit.follow.dto.FollowRequest;
 import com.comprasco.bakeprofit.follow.dto.FollowResponse;
 import com.comprasco.bakeprofit.follow.dto.FollowUpdateRequest;
 import com.comprasco.bakeprofit.follow.service.FollowService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @Tag(name = "Seguimiento de productos")
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponse(responseCode = "429", description = "RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
 @RestController
 @RequestMapping("api/follows")
 public class FollowController {
@@ -41,7 +48,8 @@ public class FollowController {
     @ApiResponse(responseCode = "201", description = "Seguimiento creado")
     @ApiResponse(responseCode = "400", description = "Precio objetivo no positivo o datos inválidos")
     @ApiResponse(responseCode = "401", description = "Sin sesión")
-    @ApiResponse(responseCode = "403", description = "El rol no puede seguir productos")
+    @ApiResponse(responseCode = "403", description = "Rol no permitido o límite de seguimientos activos del plan Gratuito alcanzado (PLAN_LIMIT_REACHED).",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "El producto no existe")
     @ApiResponse(responseCode = "409", description = "Ya sigues el producto, o el producto está inactivo")
     @PostMapping
@@ -89,7 +97,8 @@ public class FollowController {
                 followService.update(user, id, request.notificationActive(), request.targetPrice()));
     }
 
-    @Operation(summary = "Dejar de seguir un producto")
+    @Operation(summary = "Dejar de seguir un producto",
+        description = "Elimina un seguimiento propio, tanto activo como bloqueado por el plan.")
     @ApiResponse(responseCode = "204", description = "Seguimiento eliminado")
     @ApiResponse(responseCode = "401", description = "Sin sesión")
     @ApiResponse(responseCode = "403", description = "El rol no puede seguir productos")
