@@ -2,6 +2,7 @@ package com.comprasco.bakeprofit.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -21,8 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.comprasco.bakeprofit.metrics.repository.ProductRankingsRepository;
 
 /**
- * Ranking de productos más seguidos con conteos conocidos (HU-46, RF66, decisión D2). Todo se
- * revierte al terminar cada prueba.
+ * Rankings de productos con conteos conocidos (HU-46, RF66, decisiones D1, D2 y D3). Todo se revierte
+ * al terminar cada prueba. La base compartida puede tener más datos, así que se pide una lista larga y
+ * se mira solo lo que cada prueba crea.
  */
 @Tag("integration")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_URL", matches = ".+")
@@ -30,6 +32,8 @@ import com.comprasco.bakeprofit.metrics.repository.ProductRankingsRepository;
         webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Transactional
 class ProductRankingsIntegrationTest {
+
+    private static final int ALL = 100_000;
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
@@ -45,15 +49,8 @@ class ProductRankingsIntegrationTest {
     private JdbcTemplate jdbc;
 
     @Test
-    void ordenaPorConteoDesempataPorNombreYAplicaLasExclusionesDeD2() {
-        Long root = jdbc.queryForObject("""
-                INSERT INTO categories(name, active, registration_date)
-                VALUES (?, true, now()) RETURNING id
-                """, Long.class, "HU-46 raiz " + UUID.randomUUID());
-        Long leaf = jdbc.queryForObject("""
-                INSERT INTO categories(name, parent_id, active, registration_date)
-                VALUES ('HU-46 hoja', ?, true, now()) RETURNING id
-                """, Long.class, root);
+    void ordenaLosSeguidosPorConteoDesempataPorNombreYAplicaLasExclusionesDeD2() {
+        Long leaf = insertLeafCategory();
 
         Long u1 = insertUser("hu46-a", true, false);
         Long u2 = insertUser("hu46-b", true, false);
@@ -88,8 +85,7 @@ class ProductRankingsIntegrationTest {
         insertFollow(deletedUser, onlyExcludedUsers, true, false);
 
         Set<Long> mine = Set.of(a, b, c, inactiveProduct, onlyExcludedUsers);
-        // Límite grande: la base compartida puede tener más seguimientos que estos
-        List<ProductRankingsRepository.Row> ranking = repository.findMostFollowed(100_000).stream()
+        List<ProductRankingsRepository.Row> ranking = repository.findMostFollowed(ALL).stream()
                 .filter(row -> mine.contains(row.getId()))
                 .toList();
 
@@ -99,6 +95,53 @@ class ProductRankingsIntegrationTest {
                 .containsExactly(3L, 2L, 2L);
         assertThat(ranking.getFirst().getCategory()).isEqualTo("HU-46 hoja");
         assertThat(ranking.getFirst().getBrand()).isNull();
+    }
+
+    @Test
+    void ordenaLasBusquedasPorConteoFiltraPorPeriodoYExcluyeProductosInactivos() {
+        Long leaf = insertLeafCategory();
+
+        Long a = insertProduct("Busqueda HU46 A", leaf, true);
+        Long b = insertProduct("Busqueda HU46 B", leaf, true);
+        Long c = insertProduct("Busqueda HU46 C", leaf, true);
+        Long inactiveProduct = insertProduct("Busqueda HU46 D inactivo", leaf, false);
+
+        // A: 2 búsquedas hoy y 3 hace 20 días -> 2 en 7 días, 5 en 30 días
+        insertSearches(a, 0, 2);
+        insertSearches(a, 20, 3);
+        // B: 3 búsquedas hace 1 día y 1 hace 100 días (fuera de 7 y de 30)
+        insertSearches(b, 1, 3);
+        insertSearches(b, 100, 1);
+        // C: 3 búsquedas hace 2 días -> empata con B; B va primero por nombre
+        insertSearches(c, 2, 3);
+        // Un producto inactivo no aparece aunque tenga búsquedas
+        insertSearches(inactiveProduct, 0, 10);
+
+        Set<Long> mine = Set.of(a, b, c, inactiveProduct);
+        OffsetDateTime now = OffsetDateTime.now();
+
+        List<ProductRankingsRepository.Row> last7 = repository.findMostSearched(now.minusDays(7), ALL).stream()
+                .filter(row -> mine.contains(row.getId()))
+                .toList();
+        assertThat(last7).extracting(ProductRankingsRepository.Row::getId).containsExactly(b, c, a);
+        assertThat(last7).extracting(ProductRankingsRepository.Row::getTotal).containsExactly(3L, 3L, 2L);
+
+        List<ProductRankingsRepository.Row> last30 = repository.findMostSearched(now.minusDays(30), ALL).stream()
+                .filter(row -> mine.contains(row.getId()))
+                .toList();
+        assertThat(last30).extracting(ProductRankingsRepository.Row::getId).containsExactly(a, b, c);
+        assertThat(last30).extracting(ProductRankingsRepository.Row::getTotal).containsExactly(5L, 3L, 3L);
+    }
+
+    private Long insertLeafCategory() {
+        Long root = jdbc.queryForObject("""
+                INSERT INTO categories(name, active, registration_date)
+                VALUES (?, true, now()) RETURNING id
+                """, Long.class, "HU-46 raiz " + UUID.randomUUID());
+        return jdbc.queryForObject("""
+                INSERT INTO categories(name, parent_id, active, registration_date)
+                VALUES ('HU-46 hoja', ?, true, now()) RETURNING id
+                """, Long.class, root);
     }
 
     private Long insertUser(String label, boolean active, boolean deleted) {
@@ -126,5 +169,15 @@ class ProductRankingsIntegrationTest {
                                     alert_active_since, blocked_by_plan)
                 VALUES (?, ?, ?, now(), now(), ?)
                 """, userId, productId, notificationActive, blockedByPlan);
+    }
+
+    /** Inserta {@code count} búsquedas del producto, hechas hace {@code daysAgo} días. */
+    private void insertSearches(Long productId, int daysAgo, int count) {
+        for (int i = 0; i < count; i++) {
+            jdbc.update("""
+                    INSERT INTO product_search_events(product_id, searched_at)
+                    VALUES (?, now() - make_interval(days => ?))
+                    """, productId, daysAgo);
+        }
     }
 }
