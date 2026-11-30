@@ -1,6 +1,6 @@
 import { getAccountPlan } from '../../api/accountPlan';
 import { trimAiMessage } from '../../api/http';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Link } from 'react-router-dom';
 import { streamAiMessage, streamAiRecipe, streamAiFacial, fetchAiQuota } from '../../api/ai';
@@ -152,7 +152,8 @@ export default function AiChatDrawer({ section, onClose }) {
     /** 'chat' = consulta de precios · 'recipe' = receta (solo supermercados) */
     const [mode, setMode] = useState('chat');
     const [closing, setClosing] = useState(false);
-    const bottomRef = useRef(null);
+    const chatBodyRef = useRef(null);
+    const followsLatestRef = useRef(true);
     const timerRef = useRef(null);
     const formRef = useRef(null);
     const inputRef = useRef(null);
@@ -187,9 +188,16 @@ export default function AiChatDrawer({ section, onClose }) {
     }, [messages, storageKey]);
 
     // ── Auto-scroll al último mensaje ──
-    useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages, loading, streamingText]);
+    useLayoutEffect(() => {
+        const body = chatBodyRef.current;
+        if (body && followsLatestRef.current) {
+            body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+        }
+    }, [messages, loading, streamingText, dynamicSuggestions, error]);
+
+    function handleChatScroll({ currentTarget: body }) {
+        followsLatestRef.current = body.scrollHeight - body.scrollTop - body.clientHeight <= 32;
+    }
 
     // ── Timer: cuenta mientras loading === true ──
     useEffect(() => {
@@ -448,7 +456,7 @@ export default function AiChatDrawer({ section, onClose }) {
                 )}
 
                 {/* ── Cuerpo ── */}
-                <div className={s.body}>
+                <div className={s.body} ref={chatBodyRef} onScroll={handleChatScroll}>
 
                     {/* Welcome + chips */}
                     {messages.length === 0 && !loading && (
@@ -563,7 +571,6 @@ export default function AiChatDrawer({ section, onClose }) {
                             <AlertIcon /> {error}
                         </p>
                     )}
-                    <div ref={bottomRef} />
                 </div>
 
                 {/* ── Input ── */}
