@@ -11,7 +11,7 @@ import styles from './Dialog.module.css';
  * @param {string} [subtitle]
  * @param {function} onClose - se llama con Esc, con la X o al hacer clic fuera
  */
-export default function Dialog({ title, subtitle, onClose, children }) {
+export default function Dialog({ title, subtitle, onClose, children, centered = false }) {
     const dialogRef = useRef(null);
     const titleId = useId();
 
@@ -38,7 +38,7 @@ export default function Dialog({ title, subtitle, onClose, children }) {
     return (
         <dialog
             ref={dialogRef}
-            className={styles.dialog}
+            className={centered ? `${styles.dialog} ${styles.centered}` : styles.dialog}
             aria-labelledby={titleId}
             onCancel={handleCancel}
             onClick={handleBackdropClick}
