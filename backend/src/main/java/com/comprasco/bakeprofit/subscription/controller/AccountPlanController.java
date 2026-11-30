@@ -25,6 +25,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 @RequestMapping("/api/account")
 public class AccountPlanController {
 
+    @GetMapping("/plan/free-limits")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<AccountPlanService.FreePlanLimits> getFreePlanLimits() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(accountPlans.getFreePlanLimits());
+    }
+
     private final AccountPlanService accountPlans;
 
     public AccountPlanController(AccountPlanService accountPlans) {
