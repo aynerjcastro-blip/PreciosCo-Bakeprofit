@@ -18,8 +18,16 @@ export function subscribeToAccountPlanChanges(listener) {
 }
 
 export function getAccountPlan(signal) {
+    return getPlanData('/plan', signal);
+}
+
+export function getFreePlanLimits(signal) {
+    return getPlanData('/plan/free-limits', signal);
+}
+
+function getPlanData(path, signal) {
     const token = getToken();
-    return getJson(`${API_ORIGIN}/api/account/plan`, {
+    return getJson(`${API_ORIGIN}/api/account${path}`, {
         signal,
         cache: 'no-store',
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,

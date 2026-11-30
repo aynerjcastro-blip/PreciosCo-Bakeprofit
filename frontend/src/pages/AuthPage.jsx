@@ -60,7 +60,10 @@ export default function AuthPage({ type }) {
 
     const mode = type ?? (location.pathname.startsWith('/register') ? 'register' : 'login');
     // Ruta protegida desde la que llegó el usuario; se le devuelve ahí al entrar
-    const from = location.state?.from?.pathname || '/';
+    const returnLocation = location.state?.from;
+    const from = returnLocation?.pathname
+        ? `${returnLocation.pathname}${returnLocation.search ?? ''}${returnLocation.hash ?? ''}`
+        : '/';
 
     // El inicio con Google vive aquí y no en cada formulario: hay DOS botones de Google a la vez
     // (uno por formulario) y Google Identity Services guarda un único callback. Con un solo

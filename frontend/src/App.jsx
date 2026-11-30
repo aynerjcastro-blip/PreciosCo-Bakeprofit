@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import Home from './pages/Home';
 import Comparator from './pages/Comparator';
@@ -7,6 +7,8 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import AdminRoute from './components/layout/AdminRoute';
 import Followed from './pages/Followed';
 import AccountPlan from './pages/AccountPlan';
+import Premium from './pages/Premium';
+import PaymentReturn from './pages/PaymentReturn';
 import AuthPage from './pages/AuthPage';
 import ForgotPassword from '@/components/password/ForgotPassword';
 import ResetPassword from '@/components/password/ResetPassword';
@@ -18,6 +20,15 @@ import Contact from './pages/Contact';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
 import { AuthProvider } from '@/context/AuthContext';
+
+function ProfileEntry() {
+  const { search } = useLocation();
+  if (new URLSearchParams(search).has('checkout')) {
+    return <Navigate to={{ pathname: '/premium/retorno', search }} replace />;
+  }
+  return <Profile />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -43,7 +54,9 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="seguidos" element={<Followed />} />
               <Route path="mi-plan" element={<AccountPlan />} />
-              <Route path="perfil" element={<Profile />} />
+              <Route path="premium" element={<Premium />} />
+              <Route path="premium/retorno" element={<PaymentReturn />} />
+              <Route path="perfil" element={<ProfileEntry />} />
             </Route>
 
             {/* Rutas de Administración (Requieren rol ADMIN) */}
