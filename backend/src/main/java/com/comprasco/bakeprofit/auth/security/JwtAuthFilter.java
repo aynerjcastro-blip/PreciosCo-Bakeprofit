@@ -3,6 +3,8 @@ package com.comprasco.bakeprofit.auth.security;
 import com.comprasco.bakeprofit.auth.entity.User;
 import com.comprasco.bakeprofit.auth.repository.UserRepository;
 
+import com.comprasco.bakeprofit.auth.service.UserActivityService;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,14 +29,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtSecurity jwtSecurity;
     private final UserRepository userRepository;
+    private final UserActivityService userActivityService;
     private static final Logger log = LoggerFactory.getLogger(JwtAuthFilter.class);
 
     /**
      * Inyeccion de dependencias por constructor.
      */
-    public JwtAuthFilter(JwtSecurity jwtSecurity, UserRepository userRepository) {
+    public JwtAuthFilter(JwtSecurity jwtSecurity, UserRepository userRepository,
+            UserActivityService userActivityService) {
         this.jwtSecurity = jwtSecurity;
         this.userRepository = userRepository;
+        this.userActivityService = userActivityService;
     }
 
     @Override
@@ -63,6 +68,9 @@ protected void doFilterInternal(HttpServletRequest request, HttpServletResponse 
                                 user, null, authorities);
                         authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                         SecurityContextHolder.getContext().setAuthentication(authToken);
+                                                // HU-45: una petición autenticada cuenta como actividad (no lanza excepciones)
+                        userActivityService.recordActivity(user);
+                        
                     } else {
                         // Solo el id: el correo no debe quedar en los logs
                         log.debug("Acceso bloqueado: cuenta inactiva (id={})", user.getId());
