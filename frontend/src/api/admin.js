@@ -2,21 +2,23 @@ import { getToken } from '@/utils/auth-helper';
 import { API_ORIGIN } from './http';
 
 /*
- * Cliente de la administración de clientes (HU-44): /api/admin/users.
+ * Cliente de la administración (HU-44 y HU-45): /api/admin/users y /api/admin/metrics.
  * Todas las peticiones llevan el JWT de la sesión; el backend exige el rol ADMIN.
  */
 const ADMIN_USERS = `${API_ORIGIN}/api/admin/users`;
+const ADMIN_METRICS = `${API_ORIGIN}/api/admin/metrics`;
 
 /**
  * Petición al backend con el JWT de la sesión.
  * Lanza un Error con el mensaje del backend y `status` con el código HTTP
  * (0 cuando no hubo conexión), para que cada pantalla decida qué mostrar.
  *
- * @param {string} path - ruta relativa a /api/admin/users ('' para la lista, '/5' para un cliente)
- * @param {{method?: string, body?: object, params?: object, signal?: AbortSignal}} [options]
+ * @param {string} path - ruta relativa a `base` ('' para la lista de clientes, '/5' para un cliente)
+ * @param {{method?: string, body?: object, params?: object, signal?: AbortSignal, base?: string}} [options]
+ *   `base` es la URL a la que se le agrega `path`; por defecto /api/admin/users
  * @returns {Promise<object|null>} cuerpo JSON de la respuesta, o null si fue 204
  */
-async function request(path = '', { method = 'GET', body, params, signal } = {}) {
+async function request(path = '', { method = 'GET', body, params, signal, base = ADMIN_USERS } = {}) {
     const headers = {};
     if (body) headers['Content-Type'] = 'application/json';
     const token = getToken();
@@ -28,7 +30,7 @@ async function request(path = '', { method = 'GET', body, params, signal } = {})
         if (value !== undefined && value !== null && value !== '') query.set(key, value);
     });
     const queryString = query.toString();
-    const url = `${ADMIN_USERS}${path}${queryString ? `?${queryString}` : ''}`;
+    const url = `${base}${path}${queryString ? `?${queryString}` : ''}`;
 
     let response;
     try {
@@ -101,4 +103,19 @@ export function deactivateUser(id) {
 /** Historial de acciones de administradores sobre una cuenta, de la más reciente a la más antigua. */
 export function getUserHistory(id, { page = 0, size = 20 } = {}, signal) {
     return request(`/${id}/history`, { params: { page, size }, signal });
+}
+
+/**
+ * Métricas de clientes activos (HU-45): clientes en línea ahora y activos por periodo con sus promedios.
+ *
+ * @param {'DAY'|'WEEK'|'MONTH'} [period] DAY = últimos 30 días, WEEK = últimas 12 semanas, MONTH = últimos 12 meses
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{
+ *   period: string, from: string, to: string, generatedAt: string, onlineNow: number,
+ *   averageDailyActive: number,
+ *   points: {start: string, end: string, activeClients: number, dailyAverage: number}[]
+ * }>}
+ */
+export function getClientMetrics(period = 'DAY', signal) {
+    return request('/clients', { base: ADMIN_METRICS, params: { period }, signal });
 }

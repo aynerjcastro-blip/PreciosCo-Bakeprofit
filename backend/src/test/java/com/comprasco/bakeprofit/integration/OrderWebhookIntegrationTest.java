@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.comprasco.bakeprofit.auth.service.UserActivityService;
+
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -112,7 +114,7 @@ class OrderWebhookIntegrationTest {
     @EnableJpaRepositories(basePackageClasses = {UserRepository.class, PaymentTransactionRepository.class, FollowRepository.class})
     @Import({FollowPlanService.class, OrderWebhookService.class, PaymentService.class, PaymentWebhookController.class,
         SubscriptionController.class, SecurityConfig.class, OpenApiConfig.class,
-        JwtAuthFilter.class, JwtSecurity.class, RateLimitFilter.class, GlobalExceptionHandler.class,
+        JwtAuthFilter.class, UserActivityService.class, JwtSecurity.class, RateLimitFilter.class, GlobalExceptionHandler.class,
         ErrorResponseWriter.class})
     static class Config {
         @Bean

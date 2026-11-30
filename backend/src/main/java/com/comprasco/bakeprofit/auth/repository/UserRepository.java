@@ -126,4 +126,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
         @Query(value = "SELECT ai_queries_used FROM users WHERE id = :userId", nativeQuery = true)
         int findAiQueriesUsedById(@Param("userId") Long userId);
 
+        /**
+         * Marca la última actividad del cliente (HU-45). No usa clearAutomatically: se llama desde el filtro
+         * JWT, donde no hay contexto de persistencia que limpiar.
+         */
+        @Transactional
+        @Modifying
+        @Query(value = "UPDATE users SET last_active_at = :now WHERE id = :userId", nativeQuery = true)
+        int markActive(@Param("userId") Long userId, @Param("now") OffsetDateTime now);
+
 }
