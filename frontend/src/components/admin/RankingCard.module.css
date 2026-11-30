@@ -1,0 +1,149 @@
+/* ============================================================
+   TARJETA DE RANKING DE PRODUCTOS (HU-46)
+   Solo tokens del sistema de diseño: se ve bien en claro y en oscuro.
+   ============================================================ */
+
+.card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+}
+
+.loadingBar {
+    height: 3px;
+    background: var(--state-loading-spinner);
+    opacity: 0.7;
+}
+
+/* ---------- Encabezado ---------- */
+.header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 20px 12px;
+}
+
+.title {
+    margin: 0 0 4px;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* ---------- Filas ---------- */
+.list {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 4px 20px 20px;
+    list-style: none;
+}
+
+/* Posición | producto y marca | conteo, y debajo la barra bajo el producto y el conteo */
+.row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.position {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--color-primary-soft);
+    /* El fondo suave es claro también en el tema oscuro: el texto va siempre oscuro para que se lea */
+    color: #0F172A;
+    font-size: 0.85rem;
+    font-weight: 800;
+}
+
+.positionTop {
+    border-color: transparent;
+    background: var(--color-primary);
+}
+
+.info {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.name {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.detail {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.count {
+    grid-column: 3;
+    grid-row: 1;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.unit {
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* ---------- Barra proporcional ---------- */
+.track {
+    grid-column: 2 / span 2;
+    grid-row: 2;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--border-color);
+    overflow: hidden;
+}
+
+.fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-primary);
+}
+
+/* ---------- Estados ---------- */
+.state {
+    padding: 40px 24px;
+    color: var(--state-empty-text);
+    text-align: center;
+}
+
+.stateError {
+    color: var(--state-error-text);
+}

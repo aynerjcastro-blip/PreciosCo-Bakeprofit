@@ -1,0 +1,59 @@
+/* ============================================================
+   PANTALLA DE RANKINGS DE PRODUCTOS (HU-46)
+   Complementa a Admin.module.css (página, encabezado, avisos y botones) con lo propio de esta pantalla.
+   ============================================================ */
+
+/* ---------- Las dos tarjetas lado a lado ---------- */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+}
+
+@media (max-width: 860px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Selector de periodo (solo afecta a las búsquedas) ---------- */
+.periods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.period {
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.period:hover {
+    border-color: var(--color-primary);
+}
+
+.period:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* El fondo suave es claro también en el tema oscuro: el texto va siempre oscuro para que se lea */
+.periodActive {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: #0F172A;
+}
+
+.updated {
+    margin-top: 16px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
