@@ -31,7 +31,8 @@ public record AdminProductResponse(
         UnitBase unitBase,
         String manufacturerRef,
         LocalDateTime registrationDate,
-        List<RelationCount> relations) {
+        List<RelationCount> relations,
+        String imageUrl) {
 
     public AdminProductResponse {
         relations = List.copyOf(relations);
@@ -40,6 +41,15 @@ public record AdminProductResponse(
     /** Vista sin conteos: lo que el historial (D5) necesita para comparar antes y después. */
     public static AdminProductResponse from(Product product) {
         return from(product, List.of());
+    }
+
+    /**
+     * La misma fila con la foto del producto (la del precio vigente más barato que tenga foto). Solo la
+     * usa el listado del panel; el historial y el detalle no la necesitan.
+     */
+    public AdminProductResponse withImageUrl(String url) {
+        return new AdminProductResponse(id, name, unit, active, requiresPrescription, categoryId, categoryName,
+                brandId, brandName, ean, netContent, unitBase, manufacturerRef, registrationDate, relations, url);
     }
 
     public static AdminProductResponse from(Product product, List<RelationCount> relations) {
@@ -58,6 +68,7 @@ public record AdminProductResponse(
                 product.getUnitBase(),
                 product.getManufacturerRef(),
                 product.getRegistrationDate(),
-                relations);
+                relations,
+                null);
     }
 }

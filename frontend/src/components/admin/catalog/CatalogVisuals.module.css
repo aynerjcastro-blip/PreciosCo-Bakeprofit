@@ -1,0 +1,96 @@
+/* Identidad visual de las filas del catálogo. Solo tokens: claro y oscuro. */
+
+/* Foto del producto: fondo blanco también en oscuro (las fotos de tienda vienen sobre blanco) */
+.thumb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    padding: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: #fff;
+    color: #94a3b8;
+}
+
+.thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Logo o monograma de marca */
+.mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 10px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+}
+
+.md {
+    width: 36px;
+    height: 36px;
+    font-size: 0.75rem;
+}
+
+.lg {
+    width: 44px;
+    height: 44px;
+    font-size: 0.85rem;
+}
+
+.sm {
+    width: 26px;
+    height: 26px;
+    font-size: 0.65rem;
+    border-radius: 7px;
+}
+
+.logo {
+    padding: 4px;
+    border: 1px solid var(--border-color);
+    background: #fff;
+}
+
+.logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.none {
+    color: var(--text-muted);
+    border: 1px dashed var(--border-color);
+}
+
+.tone0 { background: color-mix(in srgb, #2a78d6 18%, transparent); }
+.tone1 { background: color-mix(in srgb, #eb6834 18%, transparent); }
+.tone2 { background: color-mix(in srgb, #1baf7a 20%, transparent); }
+.tone3 { background: color-mix(in srgb, #eda100 22%, transparent); }
+.tone4 { background: color-mix(in srgb, #e87ba4 22%, transparent); }
+.tone5 { background: color-mix(in srgb, #6250d6 18%, transparent); }
+
+/* Ícono de sección */
+.section {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 5px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--text-primary);
+}
+
+.section svg {
+    width: 100%;
+    height: 100%;
+}
