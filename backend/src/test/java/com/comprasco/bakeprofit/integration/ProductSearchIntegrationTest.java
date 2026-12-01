@@ -1,11 +1,6 @@
 package com.comprasco.bakeprofit.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import org.springframework.web.context.WebApplicationContext;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
@@ -101,66 +96,6 @@ class ProductSearchIntegrationTest {
      *   Sal           sin precio
      *   Café Viejo    producto inactivo, A 1000
      */
-    @Test
-    void filtersByBrandBeforePagination() {
-        Long brand = insertId("INSERT INTO brands (name) VALUES (?) RETURNING id", "Marca " + suffix);
-        jdbcTemplate.update("UPDATE products SET brand_id = ? WHERE id IN (?, ?)", brand, arroz, cafe);
-        var filtered = ProductSearchCriteria.of(null, leafCategoryId, rootCategoryId,
-                List.of(), null, null, brand);
-        var first = productService.search(filtered, ProductSort.NAME, 0, 1).getContent();
-        var second = productService.search(filtered, ProductSort.NAME, 1, 1).getContent();
-        assertThat(first).extracting(ProductResponse::id).containsExactly(arroz);
-        assertThat(second).extracting(ProductResponse::id).containsExactly(cafe);
-
-        var combined = ProductSearchCriteria.of("arroz", leafCategoryId, rootCategoryId,
-                List.of(storeA), new BigDecimal("4500"), new BigDecimal("5500"), brand);
-        assertThat(productService.search(combined, ProductSort.NAME, 0, PAGE_SIZE).getContent())
-                .extracting(ProductResponse::id).containsExactly(arroz);
-
-        var unfiltered = ProductSearchCriteria.of(null, leafCategoryId, rootCategoryId,
-                List.of(), null, null);
-        assertThat(productService.search(unfiltered, ProductSort.NAME, 0, PAGE_SIZE).getContent())
-                .extracting(ProductResponse::id).contains(lenteja);
-    }
-
-    @Autowired
-    private WebApplicationContext context;
-
-    @Autowired
-    private com.comprasco.bakeprofit.catalog.repository.BrandRepository brandRepository;
-
-    @Test
-    void listsOnlyBrandsAvailableInSectionAndCategory() throws Exception {
-        Long otherRoot = insertId(INSERT_CATEGORY, "Otro dominio " + suffix, null);
-        Long otherLeaf = insertId(INSERT_CATEGORY, "Otra categoría " + suffix, otherRoot);
-        Long firstBrand = insertId("INSERT INTO brands (name) VALUES (?) RETURNING id", "Álfa " + suffix);
-        assertThat(brandRepository.insertIfAbsent("ALFA " + suffix)).isZero();
-        Long secondBrand = insertId("INSERT INTO brands (name) VALUES (?) RETURNING id", "Zeta " + suffix);
-        jdbcTemplate.update("UPDATE products SET brand_id = ? WHERE id = ?", firstBrand, arroz);
-        jdbcTemplate.update("UPDATE products SET brand_id = ?, category_id = ? WHERE id = ?", secondBrand, otherLeaf, cafe);
-        var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        mvc.perform(get("/api/brands")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/brands").param("sectionId", "-1")).andExpect(status().isNotFound());
-        mvc.perform(get("/api/brands").param("sectionId", rootCategoryId.toString())
-                .param("categoryId", otherLeaf.toString())).andExpect(status().isNotFound());
-        mvc.perform(get("/api/brands").param("sectionId", rootCategoryId.toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].id").value(firstBrand.intValue()))
-                .andExpect(jsonPath("$[1].id").value(secondBrand.intValue()));
-        mvc.perform(get("/api/brands").param("sectionId", rootCategoryId.toString())
-                .param("categoryId", leafCategoryId.toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(firstBrand.intValue()));
-        mvc.perform(get("/api/products/search").param("sectionId", rootCategoryId.toString())
-                .param("brandId", secondBrand.toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(cafe.intValue()));
-        mvc.perform(get("/api/products/search").param("brandId", "0"))
-                .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/products/search").param("sectionId", rootCategoryId.toString())
-                .param("brandId", Long.toString(Long.MAX_VALUE)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
-    }
-
     @BeforeEach
     void createCatalog() {
         suffix = UUID.randomUUID().toString().replace("-", "");

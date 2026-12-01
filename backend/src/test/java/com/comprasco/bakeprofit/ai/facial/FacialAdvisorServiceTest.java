@@ -52,7 +52,7 @@ class FacialAdvisorServiceTest {
 
     @BeforeEach
     void setUp() {
-        var messages = new AiRequestMessages(200, 10);
+        var messages = new AiRequestMessages(200);
         advisor = new FacialAdvisorService(quota, extractor, finder, messages);
         chat = new AiChatService(mock(CatalogContextLoader.class), gemini, quota,
                 mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class), messages);

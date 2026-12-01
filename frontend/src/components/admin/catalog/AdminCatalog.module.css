@@ -1,0 +1,160 @@
+/* ============================================================
+   CATÁLOGO DEL ADMINISTRADOR (HT-26, D8)
+   Completa Admin.module.css (tabla, botones, diálogos y avisos se reutilizan tal cual).
+   Solo tokens del sistema de diseño, así que se ve bien en claro y en oscuro.
+   ============================================================ */
+
+/* ---------- Subpestañas ---------- */
+.subTabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.subTab {
+    padding: 10px 18px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.subTab:hover {
+    color: var(--text-primary);
+}
+
+.subTabActive {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: #0F172A;
+}
+
+.subTab:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* ---------- Barra del panel y filtros ---------- */
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.toolbar p {
+    margin-top: 0;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+/* ---------- Tabla ---------- */
+.cellSub {
+    margin-top: 2px;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    list-style: none;
+}
+
+.chip {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--badge-pendiente-bg);
+    color: var(--badge-pendiente-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.noRelations {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* ---------- Formulario ---------- */
+.fieldRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Aviso de renombre (D6): advierte, no bloquea */
+.warning {
+    padding: 10px 14px;
+    border: 1px solid var(--badge-pendiente-text);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--badge-pendiente-bg);
+    color: var(--badge-pendiente-text);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.warning p + p {
+    margin-top: 8px;
+}
+
+/* ---------- Confirmaciones (D6) ---------- */
+.impact {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--alert-info-border);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--alert-info-bg);
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.impactList {
+    margin: 6px 0 0 18px;
+}
+
+.impactNote {
+    margin-top: 8px;
+}
+
+.impactState {
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+/* ---------- Historial ---------- */
+.timelineDetail {
+    margin-top: 2px;
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+    .fieldRow {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .subTab {
+        transition: none;
+    }
+}

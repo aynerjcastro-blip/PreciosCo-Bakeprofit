@@ -159,7 +159,7 @@ public class ProductService {
      */
     public PagedModel<ProductResponse> search(ProductSearchCriteria criteria, ProductSort sort, int page, int size) {
         if (criteria.sectionId() != null) {
-            categoryService.requireActiveRoot(criteria.sectionId());
+            requireSection(criteria.sectionId());
         }
         if (criteria.categoryId() != null) {
             categoryService.findById(criteria.categoryId());

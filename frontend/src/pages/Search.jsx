@@ -1,4 +1,3 @@
-import { findBrands } from '../api/brands';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import styles from './Search.module.css';
 import {
@@ -397,8 +396,6 @@ export default function Search() {
     // o el boton "Buscar y comparar" de la pagina de una seccion, que abre /buscar?sector=<slug>).
     const urlQuery = searchParams.get('q');
     const urlSector = searchParams.get('sector');
-    const selectedBrand = searchParams.get('marca');
-    const [brandOptions, setBrandOptions] = useState(null);
 
     // Filtros de tienda, precio y página: la URL es su única fuente de verdad (sin estado local)
     const selectedStoreIds = searchParams.getAll(PARAM_STORE);
@@ -516,38 +513,11 @@ export default function Search() {
     const catalogReady = catalog.status === 'ready';
     const categoryId = categories.some((category) => category.id === selectedCategoryId)
         ? selectedCategoryId : null;
-    const brandScope = sectionId == null ? null : JSON.stringify([sectionId, categoryId]);
-    const currentBrands = brandOptions?.scope === brandScope ? brandOptions.items : null;
-    const brandId = currentBrands?.some(brand => String(brand.id) === selectedBrand) ? selectedBrand : null;
-
-    useEffect(() => {
-        if (brandScope === null) return;
-        const controller = new AbortController();
-        findBrands({ sectionId, categoryId, signal: controller.signal })
-            .then(items => {
-                if (!controller.signal.aborted) setBrandOptions({ scope: brandScope, items });
-            })
-            .catch(() => {
-                if (!controller.signal.aborted) setBrandOptions({ scope: brandScope, items: null });
-            });
-        return () => controller.abort();
-    }, [brandScope, sectionId, categoryId]);
-
-    useEffect(() => {
-        if (!currentBrands || selectedBrand === null || brandId !== null) return;
-        setSearchParams(current => {
-            const next = new URLSearchParams(current);
-            next.delete('marca');
-            next.delete(PARAM_PAGE);
-            return next;
-        }, { replace: true });
-    }, [currentBrands, selectedBrand, brandId, setSearchParams]);
-
     const validStoreKey = selectedStoreIds
         .filter((selectedId) => stores.some((store) => String(store.id) === selectedId))
         .join(STORE_SEPARATOR);
     const requestScope = JSON.stringify([
-        selectedSectorId, sectionId, categoryId, brandId, validStoreKey, searchTerm,
+        selectedSectorId, sectionId, categoryId, validStoreKey, searchTerm,
         minPrice, maxPrice, pageNumber,
     ]);
     const hasTerm = searchTerm.trim() !== '';
@@ -614,7 +584,6 @@ export default function Search() {
                     {
                         name: hasTerm ? searchTerm.trim() : undefined,
                         categoryId,
-                        brandId,
                         sectionId,
                         storeIds,
                         minPrice,
@@ -658,7 +627,7 @@ export default function Search() {
             clearTimeout(debounceTimer);
             controller.abort();
         };
-    }, [isIdle, isSoon, isComposing, catalogReady, hasTerm, searchTerm, categoryId, sectionId, brandId,
+    }, [isIdle, isSoon, isComposing, catalogReady, hasTerm, searchTerm, categoryId, sectionId,
         storeKey, validStoreKey, minPrice, maxPrice, pageNumber, requestScope]);
 
     // =========================================================================
@@ -668,10 +637,7 @@ export default function Search() {
         setSelectedCategoryId(null);
         setSelectedSectorId(null);
         setShowAll(true);
-        changeFilters((next) => {
-            next.delete('sector');
-            next.delete('marca');
-        });
+        changeFilters((next) => next.delete('sector'));
     }
 
     // La URL conserva el sector activo y cambiarlo limpia las tiendas y la página anteriores.
@@ -682,7 +648,6 @@ export default function Search() {
         setSelectedCategoryId(null);
         changeFilters((next) => {
             setOrDelete(next, 'sector', nextSectorId);
-            next.delete('marca');
             next.delete(PARAM_STORE);
         });
     }
@@ -725,7 +690,7 @@ export default function Search() {
     }
 
     const activeFilterCount =
-        (categoryId !== null ? 1 : 0) + (brandId !== null ? 1 : 0)
+        (categoryId !== null ? 1 : 0)
         + (validStoreKey ? validStoreKey.split(STORE_SEPARATOR).length : 0)
         + (minPrice !== '' || maxPrice !== '' ? 1 : 0);
 
@@ -735,7 +700,6 @@ export default function Search() {
         setShowAll(false);
         changeFilters((next) => {
             next.delete(PARAM_STORE);
-            next.delete('marca');
             next.delete(PARAM_MIN_PRICE);
             next.delete(PARAM_MAX_PRICE);
         });
@@ -845,6 +809,33 @@ export default function Search() {
                             )}
                             {catalogReady && categories.length === 0 && <p>No hay categorías activas disponibles.</p>}
                             {catalogReady && stores.length === 0 && <p>No hay tiendas activas disponibles.</p>}
+                            {categories.length > 0 && (
+                                <div className={styles['filter-card']} role="radiogroup" aria-labelledby="categoria-label">
+                                    <span id="categoria-label" className={styles['filter-card__title']}>Categoría</span>
+                                    <label className={styles['filter-option']}>
+                                        <input
+                                            type="radio"
+                                            name="categoria"
+                                            checked={noFilters}
+                                            onChange={clearCategory}
+                                        />
+                                        <span>Todas</span>
+                                    </label>
+                                    {categories.map((cat) => (
+                                        <label key={cat.id} className={styles['filter-option']}>
+                                            <input
+                                                type="radio"
+                                                name="categoria"
+                                                checked={categoryId === cat.id}
+                                                onChange={() => toggleCategory(cat.id)}
+                                            />
+                                            <span>{cat.name}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* HU-06b: tienda y precio se resuelven en el backend */}
                             <div className={styles['filter-card']}>
                                 <StoreFilter
                                     stores={stores}
@@ -853,54 +844,6 @@ export default function Search() {
                                     onClear={clearStores}
                                 />
                             </div>
-                            {categories.length > 0 && (
-                                <details className={styles['filter-card']} open>
-                                    <summary id="categoria-label" className={styles['filter-card__title']}>Categoría</summary>
-                                    <div role="radiogroup" aria-labelledby="categoria-label">
-                                        <label className={styles['filter-option']}>
-                                            <input
-                                                type="radio"
-                                                name="categoria"
-                                                checked={noFilters}
-                                                onChange={clearCategory}
-                                            />
-                                            <span>Todas</span>
-                                        </label>
-                                        {categories.map((cat) => (
-                                            <label key={cat.id} className={styles['filter-option']}>
-                                                <input
-                                                    type="radio"
-                                                    name="categoria"
-                                                    checked={categoryId === cat.id}
-                                                    onChange={() => toggleCategory(cat.id)}
-                                                />
-                                                <span>{cat.name}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </details>
-                            )}
-
-                            {currentBrands?.length > 0 && (
-                                <details className={styles['filter-card']} open>
-                                    <summary id="marca-label" className={styles['filter-card__title']}>Marca</summary>
-                                    <div role="radiogroup" aria-labelledby="marca-label">
-                                        <label className={styles['filter-option']}>
-                                            <input type="radio" name="marca" checked={brandId === null}
-                                                onChange={() => changeFilters(next => next.delete('marca'))} />
-                                            <span>Todas</span>
-                                        </label>
-                                        {currentBrands.map(brand => (
-                                            <label key={brand.id} className={styles['filter-option']}>
-                                                <input type="radio" name="marca" checked={String(brand.id) === brandId}
-                                                    onChange={() => changeFilters(next => next.set('marca', String(brand.id)))} />
-                                                <span>{brand.name}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </details>
-                            )}
-
                             <div className={styles['filter-card']}>
                                 <PriceRangeFilter min={minPrice} max={maxPrice} onApply={applyPriceRange} />
                             </div>

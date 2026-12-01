@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tiendas:
-        description: "Tiendas separadas por coma (d1, jumbo, olimpica, exito, la rebaja, farmatodo, farmanorte, cutis, medipiel, bellapiel, zona repuestera, autoplanet, importadora). Vacío = todas (excepto exito)"
+        description: "Tiendas separadas por coma (d1, jumbo, olimpica, exito, la rebaja, farmatodo, farmanorte, cutis, medipiel, bellapiel). Vacío = todas (excepto exito)"
         required: false
         default: ""
 
@@ -98,24 +98,6 @@ jobs:
           DESCARTADOS_PATH: descartados_facial.csv
           SIN_TAMANO_PATH: sin_tamano_facial.csv
         run: python scraper_cuidado_facial.py
-
-      - name: Correr scraper de repuestos automotrices
-        if: >-
-          ${{ !cancelled() && (
-          contains(github.event.inputs.tiendas, 'zona repuestera') ||
-          contains(github.event.inputs.tiendas, 'autoplanet') ||
-          contains(github.event.inputs.tiendas, 'importadora') ||
-          github.event.inputs.tiendas == '') }}
-        working-directory: scrapers/repuestos
-        env:
-          DB_HOST: ${{ secrets.DB_HOST }}
-          DB_PORT: ${{ secrets.DB_PORT }}
-          DB_NAME: ${{ secrets.DB_NAME }}
-          DB_USER: ${{ secrets.DB_USER }}
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          DB_SSLMODE: require
-          SOLO_TIENDAS: ${{ github.event.inputs.tiendas || 'zona repuestera,autoplanet,importadora' }}
-        run: python scraper_repuestos_automoviles.py
 
       - name: Subir descartados y sin tamaño
         if: always()
