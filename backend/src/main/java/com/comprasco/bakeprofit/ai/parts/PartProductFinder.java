@@ -124,7 +124,8 @@ public class PartProductFinder {
                     return new Scored(option, score(option, request));
                 })
                 .sorted(Comparator.comparingInt((Scored s) -> -s.score())
-                        .thenComparing(s -> s.option().cheapest().price()))
+                    .thenComparing(Comparator.comparing(
+                        (Scored s) -> s.option().cheapest().price())))
                 .limit(MAX_OPTIONS)
                 .map(Scored::option)
                 .toList();

@@ -27,7 +27,7 @@ export const SECTIONS = [
     },
     {
         slug: 'repuestos',
-        rootName: 'Repuestos',
+        rootName: 'Repuestos automóviles',
         title: 'Repuestos',
         description: 'Repuestos para vehículos y motos, comparados por su referencia.',
         notice: 'Comparamos por referencia del fabricante. No verificamos la compatibilidad con un vehículo o moto.',

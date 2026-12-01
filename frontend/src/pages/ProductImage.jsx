@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import styles from './ProductImage.module.css';
+import Icon from './Icon';
 
 /**
  * Foto del producto tal como la publica la tienda. Se ENLAZA, no se copia ni se guarda
@@ -17,7 +18,7 @@ export default function ProductImage({ src, alt = '', className = '' }) {
             {showImage ? (
                 <img src={src} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} />
             ) : (
-                <span className={styles.placeholder} aria-hidden="true">🛒</span>
+                <span className={styles.placeholder} aria-hidden="true"><Icon name="tag" size={40} /></span>
             )}
         </span>
     );

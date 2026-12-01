@@ -38,11 +38,13 @@ export default function PriceShowcase({ products }) {
             <div className={styles.intro}>
                 <h2 id="diff-title" className={styles.heading}>{money(max - min)} de diferencia.</h2>
                 <p className={styles.text}>
-                    Un ejemplo real: es lo que cambia en <strong>{product.name}</strong> entre {offers.length} tiendas.
-                    Elige otro producto y mira cuánto se mueve.
+                    Un ejemplo real{product.section ? <> de {product.section.title.toLowerCase()}</> : null}: es lo que
+                    cambia en <strong>{product.name}</strong> entre {offers.length} tiendas.
+                    Elige otro ejemplo y mira cuánto se mueve.
                 </p>
 
-                <div className={styles.tabs} role="group" aria-label="Producto de ejemplo">
+                {/* Un ejemplo por sección: la pestaña dice la sección y el nombre completo va en el title */}
+                <div className={styles.tabs} role="group" aria-label="Ejemplo por sección">
                     {products.map((p) => (
                         <button
                             key={p.id}
@@ -50,8 +52,9 @@ export default function PriceShowcase({ products }) {
                             className={`${styles.tab} ${p.id === product.id ? styles.tabActive : ''}`}
                             aria-pressed={p.id === product.id}
                             onClick={() => setSelectedId(p.id)}
+                            title={p.name}
                         >
-                            {p.name}
+                            {p.section?.title ?? p.name}
                         </button>
                     ))}
                 </div>

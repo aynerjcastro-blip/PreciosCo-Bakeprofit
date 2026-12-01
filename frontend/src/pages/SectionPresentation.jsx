@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSectionBySlug } from '@/hooks/useSectionsBySlug';
 import { useSectionDetail } from '@/hooks/useSectionDetail';
 import { getStoreLogo } from '@/config/storeLogos';
@@ -25,12 +25,29 @@ const dateFormat = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long' });
  *  3. Productos populares (atajos: no obligan a pensar qué buscar)
  *
  * Los datos extra vienen de useSectionDetail, que reutiliza endpoints existentes
- * (findActiveStores + findBestSavings) filtrados por sectionId.
+ * (findActiveStores + findBestSavings) filtrados por sectionId. Si la sección aún no tiene
+ * productos en varias tiendas, muestra algunos de sus productos con su precio (sin ahorro).
+ *
+ * El aviso de la sección (salud en droguería y cuidado facial, compatibilidad en repuestos) va
+ * arriba, junto a la descripción, para que se lea antes de comparar. En repuestos se puede
+ * buscar directamente por la referencia del fabricante (HU-33).
  */
+
+/** Secciones que se buscan por referencia del fabricante. */
+const REFERENCE_SEARCH = new Set(['repuestos']);
 export default function SectionPresentation() {
     const { slug } = useParams();
     const { status, section, stats, reload } = useSectionBySlug(slug);
-    const { stores, topSaving, popular } = useSectionDetail(section?.id ?? null);
+    const { stores, topSaving, popular, popularKind } = useSectionDetail(section?.id ?? null);
+    const navigate = useNavigate();
+    const [reference, setReference] = useState('');
+
+    function searchReference(e) {
+        e.preventDefault();
+        const term = reference.trim();
+        if (!term) return;
+        navigate(`/buscar?sector=${section.slug}&q=${encodeURIComponent(term)}`);
+    }
 
     useEffect(() => {
         if (section) document.title = `${section.title} | PreciosCo`;
@@ -108,6 +125,36 @@ export default function SectionPresentation() {
                 </span>
                 <h1 className={styles.title}>{section.title}</h1>
                 <p className={styles.description}>{section.description}</p>
+                {section.notice && (
+                    <p className={styles.sectionNotice} role="note">
+                        <Icon name="check" size={18} />
+                        <span>{section.notice}</span>
+                    </p>
+                )}
+                {section.available && REFERENCE_SEARCH.has(section.slug) && (
+                    <form className={styles.referenceSearch} onSubmit={searchReference} role="search">
+                        <label htmlFor="reference-search" className={styles.referenceLabel}>
+                            ¿Tienes la referencia del fabricante?
+                        </label>
+                        <div className={styles.referenceRow}>
+                            <input
+                                id="reference-search"
+                                type="search"
+                                className={styles.referenceInput}
+                                placeholder="Ej. 0 986 494 525 o pastillas de freno"
+                                value={reference}
+                                onChange={(e) => setReference(e.target.value)}
+                                autoComplete="off"
+                            />
+                            <button type="submit" className={styles.referenceButton} disabled={!reference.trim()}>
+                                <Icon name="search" size={18} /> Buscar
+                            </button>
+                        </div>
+                        <p className={styles.referenceHint}>
+                            Con o sin espacios y guiones: encontramos la misma referencia en cada tienda.
+                        </p>
+                    </form>
+                )}
             </header>
 
             {section.available ? (
@@ -212,8 +259,15 @@ export default function SectionPresentation() {
                     {popular.length > 0 && (
                         <div className={styles.popularSection}>
                             <h2 className={styles.popularHeading}>
-                                Más buscados en {section.title.toLowerCase()}
+                                {popularKind === 'catalog'
+                                    ? `Productos en ${section.title.toLowerCase()}`
+                                    : `Más ahorro en ${section.title.toLowerCase()}`}
                             </h2>
+                            {popularKind === 'catalog' && (
+                                <p className={styles.popularHint}>
+                                    Aún no hay productos de esta sección en varias tiendas para comparar el ahorro.
+                                </p>
+                            )}
                             <div className={styles.popularGrid}>
                                 {popular.map((product) => (
                                     <div key={product.id} className={styles.popularCard}>
@@ -230,16 +284,22 @@ export default function SectionPresentation() {
                                             />
                                         </button>
                                         <Link
-                                            to={`/buscar?sector=${section.slug}&name=${encodeURIComponent(product.name)}`}
+                                            to={`/comparador?productId=${product.id}`}
                                             className={styles.popularCardLink}
                                         >
                                             <p className={styles.popularCardName}>{product.name}</p>
+                                            {(product.brand || product.manufacturerRef) && (
+                                                <p className={styles.popularCardStores}>
+                                                    {[product.brand, product.manufacturerRef && `Ref. ${product.manufacturerRef}`]
+                                                        .filter(Boolean).join(' · ')}
+                                                </p>
+                                            )}
                                             <p className={styles.popularCardPrice}>
                                                 Desde {currencyFormat.format(product.minPrice)}
                                             </p>
                                             <p className={styles.popularCardStores}>
-                                                {product.storeCount}{' '}
-                                                {product.storeCount === 1 ? 'tienda' : 'tiendas'}
+                                                {product.storeCount ?? 1}{' '}
+                                                {(product.storeCount ?? 1) === 1 ? 'tienda' : 'tiendas'}
                                             </p>
                                         </Link>
                                     </div>
@@ -256,7 +316,6 @@ export default function SectionPresentation() {
                         </Link>
                         <p className={styles.notice}>
                             Los precios son informativos y pueden cambiar.
-                            {section.notice && ` ${section.notice}`}
                         </p>
                     </div>
                 </>
@@ -265,7 +324,6 @@ export default function SectionPresentation() {
                     <p className={styles.soon}>Estamos incorporando tiendas a esta sección.</p>
                     <p className={styles.notice}>
                         Los precios son informativos y pueden cambiar.
-                        {section.notice && ` ${section.notice}`}
                     </p>
                 </>
             )}

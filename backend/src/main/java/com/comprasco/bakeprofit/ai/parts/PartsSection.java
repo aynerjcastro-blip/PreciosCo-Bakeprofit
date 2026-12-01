@@ -9,7 +9,7 @@ public final class PartsSection {
     public static final String SLUG = "repuestos";
 
     /** Categoría raíz de la sección en la base de datos. */
-    public static final String ROOT_NAME = "Repuestos";
+    public static final String ROOT_NAME = "Repuestos automóviles";
 
     /**
      * Aviso de compatibilidad (DP-20). Lo agrega el backend al final de CADA respuesta: no

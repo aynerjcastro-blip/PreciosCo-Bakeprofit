@@ -14,6 +14,8 @@ import StoreLogo from './StoreLogo.jsx';
 import useSearchCatalog from '../hooks/useSearchCatalog';
 import StoreFilter from '../components/search/StoreFilter/StoreFilter.jsx';
 import PriceRangeFilter from '../components/search/PriceRangeFilter/PriceRangeFilter.jsx';
+import { pricePresetsFor } from '../components/search/PriceRangeFilter/pricePresets';
+import Icon from './Icon';
 import SearchPagination from '../components/search/SearchPagination/SearchPagination.jsx';
 
 
@@ -29,6 +31,7 @@ const SECTORS = [
         subtitle: 'Compara precios y ahorra',
         Icon: CartIcon,
         available: true,
+        placeholder: 'Ej. arroz, leche, chocolatina...',
     },
     {
         id: 'droguerias',
@@ -37,6 +40,7 @@ const SECTORS = [
         subtitle: 'Encuentra mejores precios',
         Icon: PillIcon,
         available: true,
+        placeholder: 'Ej. acetaminofén, vitamina C, alcohol...',
     },
     {
         id: 'cuidado-facial',
@@ -45,14 +49,16 @@ const SECTORS = [
         subtitle: 'Encuentra el cuidado que mereces',
         Icon: FaceIcon,
         available: true,
+        placeholder: 'Ej. protector solar, sérum, limpiador...',
     },
     {
         id: 'repuestos',
-        rootName: 'Repuestos',
+        rootName: 'Repuestos automóviles',
         label: 'Repuestos',
         subtitle: 'Encuentra la pieza que necesitas',
         Icon: GearIcon,
-        available: false,
+        available: true,
+        placeholder: 'Ej. pastillas de freno o la referencia 0 986 494 525',
     },
 ];
 
@@ -119,7 +125,7 @@ function Thumb({ src, alt, onZoom }) {
     const [failed, setFailed] = useState(false);
 
     if (!src || failed) {
-        return <span className={styles['product-card__placeholder']} aria-hidden="true">🛒</span>;
+        return <span className={styles['product-card__placeholder']} aria-hidden="true"><Icon name="tag" size={26} /></span>;
     }
 
     const img = (
@@ -738,12 +744,12 @@ export default function Search() {
                         ref={searchInputRef}
                         type="search"
                         className={styles['search-bar__input']}
-                        placeholder="Ej. Arroz, Leche, Chocolatina..."
+                        placeholder={selectedSector?.placeholder ?? 'Ej. arroz, acetaminofén, protector solar, pastillas de freno...'}
                         value={searchTerm}
                         onChange={handleSearchChange}
                         onCompositionStart={() => setIsComposing(true)}
                         onCompositionEnd={() => setIsComposing(false)}
-                        aria-label="Buscar producto por nombre"
+                        aria-label={selectedSectorId === 'repuestos' ? 'Buscar repuesto por nombre o referencia' : 'Buscar producto por nombre'}
                     />
                     {searchTerm && (
                         <button type="button" onClick={clearSearch} aria-label="Limpiar búsqueda"
@@ -845,7 +851,8 @@ export default function Search() {
                                 />
                             </div>
                             <div className={styles['filter-card']}>
-                                <PriceRangeFilter min={minPrice} max={maxPrice} onApply={applyPriceRange} />
+                                <PriceRangeFilter min={minPrice} max={maxPrice} onApply={applyPriceRange}
+                                    presets={pricePresetsFor(selectedSectorId)} />
                             </div>
                         </div>
                     </aside>
@@ -880,7 +887,7 @@ export default function Search() {
                                     <p className={styles['search-state__title']}>
                                         {selectedSector.label} llega pronto
                                     </p>
-                                    <p>Todavía no tenemos precios de este sector. Mientras tanto, prueba con Supermercados.</p>
+                                    <p>Todavía no tenemos precios de este sector. Mientras tanto, prueba con otra sección.</p>
                                 </div>
                             )}
 
