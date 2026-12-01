@@ -3,25 +3,29 @@ package com.comprasco.bakeprofit.catalogadmin.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
 import com.comprasco.bakeprofit.catalog.dto.ProductRequest;
 import com.comprasco.bakeprofit.catalog.dto.ProductResponse;
 import com.comprasco.bakeprofit.catalog.entity.Brand;
@@ -29,16 +33,20 @@ import com.comprasco.bakeprofit.catalog.entity.Category;
 import com.comprasco.bakeprofit.catalog.entity.Product;
 import com.comprasco.bakeprofit.catalog.entity.UnitBase;
 import com.comprasco.bakeprofit.catalog.exception.BrandInactiveException;
+import com.comprasco.bakeprofit.catalog.repository.ProductRepository;
 import com.comprasco.bakeprofit.catalog.service.BrandService;
 import com.comprasco.bakeprofit.catalog.service.ProductService;
 import com.comprasco.bakeprofit.catalog.util.Gtin;
 import com.comprasco.bakeprofit.catalogadmin.dto.AdminProductResponse;
-import com.comprasco.bakeprofit.catalog.repository.ProductRepository;
 import com.comprasco.bakeprofit.catalogadmin.dto.RelationCount;
+import com.comprasco.bakeprofit.catalogadmin.entity.CatalogEntityType;
 import com.comprasco.bakeprofit.catalogadmin.exception.EntityInUseException;
 import com.comprasco.bakeprofit.catalogadmin.repository.CatalogRelationsRepository;
 
-/** Administración de productos: delega en el servicio existente y devuelve la vista del panel (HT-26, D2). */
+/**
+ * Administración de productos: delega en el servicio existente, devuelve la vista del panel (HT-26, D2)
+ * y anota el historial de cambios (D5).
+ */
 @ExtendWith(MockitoExtension.class)
 class AdminProductServiceTest {
 
@@ -52,6 +60,8 @@ class AdminProductServiceTest {
     private CatalogRelationsRepository relations;
     @Mock
     private BrandService brandService;
+    @Mock
+    private CatalogAuditService audit;
 
     private AdminProductService service;
     private Product product;
@@ -59,7 +69,7 @@ class AdminProductServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminProductService(productService, brandService, productRepository, relations);
+        service = new AdminProductService(productService, brandService, productRepository, relations, audit);
 
         Category leaf = new Category();
         leaf.setId(5L);
@@ -123,25 +133,53 @@ class AdminProductServiceTest {
         InOrder order = inOrder(productService);
         order.verify(productService).create(request);
         order.verify(productService).findById(7L);
+
+        ArgumentCaptor<String> details = ArgumentCaptor.forClass(String.class);
+        verify(audit).record(eq(CatalogEntityType.PRODUCT), eq(7L), eq("Leche entera"),
+                eq(AdminAction.CREATE), details.capture());
+        assertThat(details.getValue())
+                .contains("nombre: (vacío) → «Leche entera»")
+                .contains("categoría: (vacío) → «Lácteos»")
+                .contains("marca: (vacío) → «Alquería»");
     }
 
     @Test
-    void modificarDelegaYDevuelveElProductoActualizado() {
+    void modificarDelegaYAnotaLosCamposQueCambiaron() {
         when(productService.findById(7L)).thenReturn(product);
+        doAnswer(invocation -> {
+            product.setName("Leche deslactosada");
+            return null;
+        }).when(productService).update(7L, request);
 
         AdminProductResponse response = service.update(7L, request);
 
-        assertThat(response.name()).isEqualTo("Leche entera");
+        assertThat(response.name()).isEqualTo("Leche deslactosada");
         verify(productService).update(7L, request);
+        verify(audit).record(CatalogEntityType.PRODUCT, 7L, "Leche deslactosada", AdminAction.UPDATE,
+                "nombre: «Leche entera» → «Leche deslactosada»");
+    }
+
+    @Test
+    void modificarSinCambiosNoAnotaNada() {
+        when(productService.findById(7L)).thenReturn(product);
+
+        service.update(7L, request);
+
+        verify(productService).update(7L, request);
+        verifyNoInteractions(audit);
     }
 
     @Test
     void activarYDesactivarDelegan() {
+        when(productService.findById(7L)).thenReturn(product);
+
         service.activate(7L);
         service.deactivate(7L);
 
         verify(productService).activateProduct(7L);
         verify(productService).deactivateProduct(7L);
+        verify(audit).record(CatalogEntityType.PRODUCT, 7L, "Leche entera", AdminAction.ACTIVATE, null);
+        verify(audit).record(CatalogEntityType.PRODUCT, 7L, "Leche entera", AdminAction.DEACTIVATE, null);
     }
 
     @Test
@@ -150,6 +188,7 @@ class AdminProductServiceTest {
 
         assertThatThrownBy(() -> service.create(request)).isInstanceOf(BrandInactiveException.class);
         verify(productService, never()).create(any());
+        verifyNoInteractions(audit);
     }
 
     @Test
@@ -159,6 +198,7 @@ class AdminProductServiceTest {
 
         assertThatThrownBy(() -> service.update(7L, request)).isInstanceOf(BrandInactiveException.class);
         verify(productService, never()).update(any(), any());
+        verifyNoInteractions(audit);
     }
 
     @Test
@@ -183,14 +223,8 @@ class AdminProductServiceTest {
         verify(brandService, never()).ensureAssignable(any(), any());
     }
 
-    private static ProductResponse created(Long id) {
-        return new ProductResponse(id, "Leche entera", "1 L", true, "Lácteos", "Alquería", null, null, null,
-                null, null, null, null, null, null, null);
-    }
-
     @Test
     void productSinRelacionesSeEliminaYSeConfirmaEnLaBase() {
-        
         when(productService.findById(7L)).thenReturn(product);
         when(relations.relationsOfProduct(product.getId())).thenReturn(List.of(
                 new RelationCount("a", "as", 0L), new RelationCount("b", "bs", 0L)));
@@ -200,13 +234,14 @@ class AdminProductServiceTest {
         InOrder order = inOrder(productRepository);
         order.verify(productRepository).delete(product);
         order.verify(productRepository).flush();
+        verify(audit).record(CatalogEntityType.PRODUCT, 7L, "Leche entera", AdminAction.DELETE, null);
     }
 
     @Test
     void productConRelacionesNoSeEliminaYElMensajeDiceCualesYCuantas() {
-        
         when(productService.findById(7L)).thenReturn(product);
-        when(relations.relationsOfProduct(product.getId())).thenReturn(List.of(new RelationCount("precio", "precios", 4L), new RelationCount("seguimiento", "seguimientos", 1L)));
+        when(relations.relationsOfProduct(product.getId())).thenReturn(List.of(
+                new RelationCount("precio", "precios", 4L), new RelationCount("seguimiento", "seguimientos", 1L)));
 
         assertThatThrownBy(() -> service.delete(product.getId()))
                 .isInstanceOf(EntityInUseException.class)
@@ -216,11 +251,11 @@ class AdminProductServiceTest {
                 .hasMessageContaining(" y 1 seguimiento")
                 .hasMessageContaining("Desactívalo");
         verify(productRepository, never()).delete(any(Product.class));
+        verifyNoInteractions(audit);
     }
 
     @Test
     void laLlaveForaneaDeLaBaseEsLaSegundaBarreraDeLaProduct() {
-        
         when(productService.findById(7L)).thenReturn(product);
         when(relations.relationsOfProduct(product.getId())).thenReturn(List.of());
         doThrow(new DataIntegrityViolationException("fk")).when(productRepository).flush();
@@ -229,5 +264,11 @@ class AdminProductServiceTest {
                 .isInstanceOf(EntityInUseException.class)
                 .hasMessageContaining("registros asociados")
                 .hasMessageContaining("Leche entera");
+        verifyNoInteractions(audit);
+    }
+
+    private static ProductResponse created(Long id) {
+        return new ProductResponse(id, "Leche entera", "1 L", true, "Lácteos", "Alquería", null, null, null,
+                null, null, null, null, null, null, null);
     }
 }

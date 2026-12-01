@@ -1,5 +1,11 @@
 package com.comprasco.bakeprofit.catalogadmin.service;
 
+
+import com.comprasco.bakeprofit.auth.entity.AdminAction;
+import com.comprasco.bakeprofit.catalogadmin.entity.CatalogEntityType;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,10 +53,15 @@ class AdminBrandServiceTest {
     private AdminBrandService service;
     private Brand diana;
     private Brand alqueria;
+    @Mock
+    private CatalogAuditService audit;
+
+    
+    
 
     @BeforeEach
     void setUp() {
-        service = new AdminBrandService(brandService, brandRepository, relations);
+        service = new AdminBrandService(brandService, brandRepository, relations, audit);
         diana = brandWithId(1L, "Diana");
         alqueria = brandWithId(2L, "Alquería");
     }
@@ -91,35 +102,70 @@ class AdminBrandServiceTest {
     }
 
     @Test
-    void consultaYCrearDevuelvenLaMarcaConSusProductos() {
-        when(brandService.findById(1L)).thenReturn(diana);
-        when(brandService.create("Diana")).thenReturn(diana);
-        when(relations.countProductsByBrand(1L)).thenReturn(3L);
+void consultaYCrearDevuelvenLaMarcaConSusProductos() {
+    when(brandService.findById(1L)).thenReturn(diana);
+    when(brandService.create("Diana")).thenReturn(diana);
+    when(relations.countProductsByBrand(1L)).thenReturn(3L);
 
-        assertThat(service.findById(1L).productCount()).isEqualTo(3L);
-        assertThat(service.create("Diana").id()).isEqualTo(1L);
-    }
+    assertThat(service.findById(1L).productCount()).isEqualTo(3L);
+    assertThat(service.create("Diana").id()).isEqualTo(1L);
+    verify(audit).record(CatalogEntityType.BRAND, 1L, "Diana", AdminAction.CREATE, "nombre: (vacío) → «Diana»");
+
+}
+
 
     @Test
-    void renombrarDelegaYDevuelveLaMarcaConSuNombreNuevo() {
+void renombrarDelegaYAnotaElNombreAnteriorYElNuevo() {
+    when(brandService.findById(1L)).thenReturn(diana);
+    when(brandService.rename(1L, "Dianita")).thenAnswer(invocation -> {
         diana.rename("Dianita");
-        when(brandService.rename(1L, "Dianita")).thenReturn(diana);
-        when(relations.countProductsByBrand(1L)).thenReturn(3L);
+        return diana;
+    });
+    when(relations.countProductsByBrand(1L)).thenReturn(3L);
 
-        AdminBrandResponse response = service.rename(1L, "Dianita");
+    AdminBrandResponse response = service.rename(1L, "Dianita");
 
-        assertThat(response.name()).isEqualTo("Dianita");
-        assertThat(response.productCount()).isEqualTo(3L);
-    }
+    assertThat(response.name()).isEqualTo("Dianita");
+    assertThat(response.productCount()).isEqualTo(3L);
+    verify(audit).record(CatalogEntityType.BRAND, 1L, "Dianita", AdminAction.UPDATE,
+            "nombre: «Diana» → «Dianita»");
+}
 
     @Test
-    void activarYDesactivarDelegan() {
-        service.activate(1L);
-        service.deactivate(1L);
+void renombrarConElMismoNombreNoAnotaNada() {
+    when(brandService.findById(1L)).thenReturn(diana);
+    when(brandService.rename(1L, "Diana")).thenReturn(diana);
+    when(relations.countProductsByBrand(1L)).thenReturn(3L);
 
-        verify(brandService).activate(1L);
-        verify(brandService).deactivate(1L);
-    }
+    service.rename(1L, "Diana");
+
+    verifyNoInteractions(audit);
+}
+
+
+    @Test
+void activarYDesactivarDelegan() {
+    when(brandService.findById(1L)).thenReturn(diana);
+
+    service.activate(1L);
+    service.deactivate(1L);
+
+    verify(brandService).activate(1L);
+    verify(brandService).deactivate(1L);
+    verify(audit).record(CatalogEntityType.BRAND, 1L, "Diana", AdminAction.ACTIVATE, null);
+    verify(audit).record(CatalogEntityType.BRAND, 1L, "Diana", AdminAction.DEACTIVATE, null);
+}
+
+@Test
+void unaMarcaSinProductosSeEliminaYQuedaEnElHistorial() {
+    when(brandService.findById(1L)).thenReturn(diana);
+    when(relations.countProductsByBrand(1L)).thenReturn(0L);
+
+    service.delete(1L);
+
+    verify(brandService).delete(1L);
+    verify(audit).record(CatalogEntityType.BRAND, 1L, "Diana", AdminAction.DELETE, null);
+}
 
     @Test
     void unaMarcaConProductosNoSeEliminaYElMensajeDiceCuantos() {
@@ -132,6 +178,7 @@ class AdminBrandServiceTest {
                 .hasMessageContaining("3 productos")
                 .hasMessageContaining("Desactívala");
         verify(brandService, never()).delete(anyLong());
+        verifyNoInteractions(audit);
     }
 
     @Test
