@@ -94,3 +94,19 @@
     width: 100%;
     height: 100%;
 }
+
+/* Foto con vista grande: botón (teclado y lector de pantalla) */
+.thumbButton {
+    cursor: zoom-in;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.thumbButton:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+.thumbButton:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}

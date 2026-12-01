@@ -3,13 +3,12 @@ import StoreLogo from '@/pages/StoreLogo';
 import { CartIcon, FaceIcon, GearIcon, PillIcon } from '@/components/ui/icons/Sectoricons';
 import { TagIcon } from '@/components/admin/AdminIcons';
 import styles from './CatalogVisuals.module.css';
-import { brandLogo } from './brandLogos';
+import ImageLightbox from './ImageLightbox';
 
 /*
- * Identidad visual de las filas del catálogo (HT-26): foto del producto, logo de la tienda, logo o
- * monograma de la marca e ícono de la sección. Todo es decorativo (el nombre está escrito al lado),
- * así que va con aria-hidden y alt vacío; si una imagen no carga, se muestra un reemplazo, nunca un
- * ícono roto.
+ * Identidad visual de las filas del catálogo (HT-26): foto del producto, logo de la tienda,
+ * monograma de la marca e ícono de la sección. Lo decorativo va con aria-hidden (el nombre está
+ * escrito al lado); si una imagen no carga, se muestra un reemplazo, nunca un ícono roto.
  */
 
 function normalize(text) {
@@ -30,31 +29,48 @@ function initials(name) {
     return (words[0] ?? '?').slice(0, 2).toUpperCase();
 }
 
-/** Foto del producto (de la tienda con el precio vigente más bajo); sin foto, un ícono neutro. */
-export function ProductThumb({ src }) {
+/**
+ * Foto del producto (de la tienda con el precio vigente más bajo). Con foto es un botón que abre la
+ * vista grande; sin foto, o si no carga, es un ícono neutro sin acción.
+ */
+export function ProductThumb({ src, name }) {
     const [failed, setFailed] = useState(null);
+    const [open, setOpen] = useState(false);
     const show = src && failed !== src;
-    return (
-        <span className={styles.thumb} aria-hidden="true">
-            {show ? (
-                <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
-            ) : (
+
+    if (!show) {
+        return (
+            <span className={styles.thumb} aria-hidden="true">
                 <TagIcon size={20} />
-            )}
-        </span>
+            </span>
+        );
+    }
+
+    return (
+        <>
+            <button
+                type="button"
+                className={`${styles.thumb} ${styles.thumbButton}`}
+                onClick={() => setOpen(true)}
+                aria-label={`Ver imagen de ${name}`}
+                title="Ver imagen en grande"
+            >
+                <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+            </button>
+            {open && <ImageLightbox src={src} alt={name} onClose={() => setOpen(false)} />}
+        </>
     );
 }
 
-/** Logo de la marca si existe; si no, monograma con color propio. */
+/**
+ * Marcador de la marca: monograma con sus iniciales y un color propio. No se usan logos porque aún
+ * no se obtienen los de todas las marcas.
+ */
 export function BrandMark({ name, size = 'md' }) {
-    const src = brandLogo(name);
-    const [failed, setFailed] = useState(null);
     if (!name) return <span className={`${styles.mark} ${styles[size]} ${styles.none}`} aria-hidden="true">—</span>;
     return (
-        <span className={`${styles.mark} ${styles[size]} ${src && failed !== src ? styles.logo : toneOf(name)}`} aria-hidden="true">
-            {src && failed !== src
-                ? <img src={src} alt="" loading="lazy" onError={() => setFailed(src)} />
-                : initials(name)}
+        <span className={`${styles.mark} ${styles[size]} ${toneOf(name)}`} aria-hidden="true">
+            {initials(name)}
         </span>
     );
 }

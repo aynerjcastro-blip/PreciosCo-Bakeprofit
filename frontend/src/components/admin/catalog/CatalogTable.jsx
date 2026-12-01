@@ -44,10 +44,10 @@ const COLUMNS = {
             header: 'Producto',
             cell: (item) => (
                 <Identity
-                    visual={<ProductThumb src={item.imageUrl} />}
+                    visual={<ProductThumb src={item.imageUrl} name={item.name} />}
                     name={item.name}
                     muted={!item.active}
-                    detail={[item.unit, item.ean && `EAN ${item.ean}`, item.requiresPrescription && 'Fórmula médica']
+                    detail={[item.unit, item.ean && `EAN ${item.ean}`]
                         .filter(Boolean).join(' · ')}
                 />
             ),

@@ -53,19 +53,19 @@ class PrescriptionFilterTest {
     }
 
     @Test
-    void columnFlagExcludesEvenIfTheNameLooksOverTheCounter() {
-        CatalogOfferRow flagged = row(1L, "Producto sin principio en el nombre", true);
-        assertThat(filter.requiresPrescription(flagged)).isTrue();
+    void requiresPrescriptionUsesTheProductName() {
+        assertThat(filter.requiresPrescription(row(1L, "Clonazepam 2 mg"))).isTrue();
+        assertThat(filter.requiresPrescription(row(2L, "Gel antibacterial"))).isFalse();
     }
 
     @Test
     void excludeRemovesEveryOfferOfPrescriptionProducts_andCountsDistinctProducts() {
         List<CatalogOfferRow> rows = List.of(
-                row(1L, "Acetaminofén 500 mg", false),
-                row(2L, "Azitromicina 500 mg", false),
-                row(2L, "Azitromicina 500 mg", false), // segunda tienda del mismo producto
-                row(3L, "Gel antibacterial", true),     // marcado en la BD
-                row(4L, "Loratadina 10 mg", null));     // columna sin valor = no marcado
+                row(1L, "Acetaminofén 500 mg"),
+                row(2L, "Azitromicina 500 mg"),
+                row(2L, "Azitromicina 500 mg"), // segunda tienda del mismo producto
+                row(3L, "Clonazepam 2 mg gotas"),
+                row(4L, "Loratadina 10 mg"));
 
         PrescriptionFilter.Result result = filter.exclude(rows);
 
@@ -78,8 +78,8 @@ class PrescriptionFilterTest {
         assertThat(PrescriptionFilter.normalize("  Ácido-VALPROICO/250mg ")).isEqualTo("acido valproico 250mg");
     }
 
-    static CatalogOfferRow row(Long id, String name, Boolean flagged) {
+    static CatalogOfferRow row(Long id, String name) {
         return new CatalogOfferRow(id, name, null, null, "Drogas La Rebaja", new BigDecimal("1000"),
-                "https://tienda.example/" + id, flagged);
+                "https://tienda.example/" + id);
     }
 }
