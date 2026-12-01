@@ -2,7 +2,6 @@
 #
 # Red de seguridad del filtro de droguería: si el NOMBRE de un producto contiene alguno de estos
 # términos (palabra completa, sin distinguir tildes ni mayúsculas), el producto no se envía a la IA.
-# La otra fuente es la columna products.requires_prescription; basta con que una lo marque.
 #
 # Reglas para editar:
 # - Un término por línea; "#" inicia un comentario.

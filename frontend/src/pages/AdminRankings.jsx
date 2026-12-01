@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import RankingCard from '@/components/admin/RankingCard';
+import SegmentedControl from '@/components/admin/SegmentedControl';
+import { RefreshIcon, SearchIcon, StarIcon } from '@/components/admin/AdminIcons';
 import adminStyles from '@/components/admin/Admin.module.css';
 import styles from '@/components/admin/AdminRankings.module.css';
 import { useProductRankings } from '@/hooks/useProductRankings';
@@ -27,8 +29,8 @@ function errorMessage(error) {
 
 /**
  * Rankings de productos para el administrador (HU-46, RF66): los más seguidos y los más buscados, con
- * su conteo, de mayor a menor. El periodo (7, 30 o 90 días) afecta solo a las búsquedas. No se
- * actualiza solo: se recarga con el botón «Actualizar».
+ * su conteo, de mayor a menor. El periodo (7, 30 o 90 días) afecta solo a las búsquedas. Cada producto
+ * enlaza a su historial de precios (HT-27). No se actualiza solo: se recarga con «Actualizar».
  */
 export default function AdminRankings() {
     const [period, setPeriod] = useState('DAYS_30');
@@ -46,12 +48,20 @@ export default function AdminRankings() {
                 <div>
                     <h1 className={adminStyles.title}>Rankings de productos</h1>
                     <p className={adminStyles.subtitle}>
-                        Los productos que generan más interés: los más seguidos y los más buscados.
+                        Los productos que generan más interés. Abre cualquiera para ver cómo ha cambiado su precio.
                     </p>
                 </div>
-                <button type="button" className={adminStyles.secondary} onClick={refresh} disabled={loading}>
-                    {refreshing ? 'Actualizando...' : 'Actualizar'}
-                </button>
+                <div className={adminStyles.headerActions}>
+                    <button
+                        type="button"
+                        className={`${adminStyles.secondary} ${adminStyles.withIcon}`}
+                        onClick={refresh}
+                        disabled={loading}
+                    >
+                        <RefreshIcon size={17} />
+                        {refreshing ? 'Actualizando...' : 'Actualizar'}
+                    </button>
+                </div>
             </header>
 
             {error && data && (
@@ -68,7 +78,9 @@ export default function AdminRankings() {
                     items={data?.mostFollowed ?? null}
                     loading={loading && !data}
                     errorMessage={data ? null : failure}
+                    emptyIcon={StarIcon}
                     emptyText="Todavía no hay productos seguidos."
+                    emptyHint="Aparecen aquí cuando los clientes activan avisos de precio en un producto."
                 />
 
                 <RankingCard
@@ -82,26 +94,21 @@ export default function AdminRankings() {
                     items={searched?.mostSearched ?? null}
                     loading={loading && !searched}
                     errorMessage={searched ? null : failure}
-                    emptyText="Todavía no hay búsquedas registradas en este periodo."
+                    emptyIcon={SearchIcon}
+                    emptyText="Todavía no hay búsquedas en este periodo."
+                    emptyHint="Se cuenta cada vez que alguien abre un producto desde los resultados del buscador. Prueba con un periodo más largo."
                 >
-                    <div className={styles.periods} role="group" aria-label="Periodo de las búsquedas">
-                        {PERIODS.map((option) => (
-                            <button
-                                key={option.value}
-                                type="button"
-                                className={`${styles.period} ${option.value === period ? styles.periodActive : ''}`}
-                                aria-pressed={option.value === period}
-                                onClick={() => setPeriod(option.value)}
-                            >
-                                {option.label}
-                            </button>
-                        ))}
-                    </div>
+                    <SegmentedControl
+                        label="Periodo de las búsquedas"
+                        options={PERIODS}
+                        value={period}
+                        onChange={setPeriod}
+                    />
                 </RankingCard>
             </div>
 
             {lastUpdated && (
-                <p className={styles.updated}>
+                <p className={adminStyles.updated}>
                     Actualizado a las {timeFormat.format(new Date(lastUpdated))} · usa «Actualizar» para recargar
                 </p>
             )}

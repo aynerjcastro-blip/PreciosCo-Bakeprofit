@@ -10,15 +10,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 
 import com.comprasco.bakeprofit.ai.exception.AiInvalidRequestException;
 import com.comprasco.bakeprofit.ai.pharmacy.PharmacySection;
 import com.comprasco.bakeprofit.ai.pharmacy.PrescriptionFilter;
-import com.comprasco.bakeprofit.catalog.event.ProductPrescriptionChangedEvent;
 import com.comprasco.bakeprofit.catalog.repository.CategoryRepository;
 import com.comprasco.bakeprofit.catalog.repository.ProductRepository;
 import com.comprasco.bakeprofit.notification.event.PriceRegisteredEvent;
@@ -89,15 +86,6 @@ public class CatalogContextLoader {
     /** Un precio nuevo cambia el catálogo: se descarta la caché. */
     @EventListener
     public void onPriceRegistered(PriceRegisteredEvent event) {
-        cache.invalidateAll();
-    }
-
-    /**
-     * Un producto se marcó o desmarcó como de fórmula médica (HU-39): se descarta
-     * la caché después del commit, para que la siguiente consulta lea la marca nueva.
-     */
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void onPrescriptionChanged(ProductPrescriptionChangedEvent event) {
         cache.invalidateAll();
     }
 

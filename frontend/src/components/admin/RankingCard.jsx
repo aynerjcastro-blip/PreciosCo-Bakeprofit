@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom';
 import styles from './RankingCard.module.css';
+import adminStyles from './Admin.module.css';
+import { ChartLineIcon } from './AdminIcons';
 
 const numberFormat = new Intl.NumberFormat('es-CO');
 
@@ -20,7 +23,9 @@ const MIN_BAR_PERCENT = 4;
  * @param {string} props.emptyText - texto cuando el ranking está vacío
  * @param {import('react').ReactNode} [props.children] - controles extra en el encabezado (p. ej. el periodo)
  */
-export default function RankingCard({ title, hint, unit, items, loading = false, errorMessage = null, emptyText, children }) {
+export default function RankingCard({
+    title, hint, unit, items, loading = false, errorMessage = null, emptyText, emptyHint, emptyIcon: EmptyIcon, children,
+}) {
     const max = items ? items.reduce((highest, item) => Math.max(highest, item.count), 0) : 0;
 
     let body;
@@ -29,7 +34,13 @@ export default function RankingCard({ title, hint, unit, items, loading = false,
     } else if (items === null) {
         body = <p className={styles.state}>Cargando...</p>;
     } else if (items.length === 0) {
-        body = <p className={styles.state}>{emptyText}</p>;
+        body = (
+            <div className={adminStyles.emptyState} role="status">
+                {EmptyIcon && <span className={adminStyles.emptyIcon}><EmptyIcon size={22} /></span>}
+                <p className={adminStyles.emptyTitle}>{emptyText}</p>
+                {emptyHint && <p className={adminStyles.emptyText}>{emptyHint}</p>}
+            </div>
+        );
     } else {
         body = (
             <ol className={styles.list}>
@@ -41,7 +52,14 @@ export default function RankingCard({ title, hint, unit, items, loading = false,
                                 {item.position}
                             </span>
                             <span className={styles.info}>
-                                <span className={styles.name} title={item.name}>{item.name}</span>
+                                <Link
+                                    to={`/admin/precios?producto=${item.productId}`}
+                                    className={styles.name}
+                                    title={`Ver el historial de precios de ${item.name}`}
+                                >
+                                    {item.name}
+                                    <ChartLineIcon size={14} className={styles.nameIcon} />
+                                </Link>
                                 <span className={styles.detail}>{item.brand ?? item.category}</span>
                             </span>
                             <span className={styles.count}>
