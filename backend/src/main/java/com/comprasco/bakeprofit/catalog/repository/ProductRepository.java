@@ -41,6 +41,18 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     // Comparan contra la columna generada: el valor se normaliza en Java con ManufacturerReference
     boolean existsByBrandAndManufacturerRefNorm(Brand brand, String manufacturerRefNorm);
 
+    /** Repuesto por su identidad global: marca + referencia normalizada (uq_products_brand_ref). */
+    Optional<Product> findByBrandAndManufacturerRefNorm(Brand brand, String manufacturerRefNorm);
+
+    /** Referencias del fabricante de varios productos, en una consulta (asistente de repuestos). */
+    @Query("""
+            SELECT new com.comprasco.bakeprofit.catalog.dto.ProductReferenceRow(p.id, p.manufacturerRef)
+            FROM Product p
+            WHERE p.id IN :ids AND p.manufacturerRef IS NOT NULL
+            """)
+    List<com.comprasco.bakeprofit.catalog.dto.ProductReferenceRow> findManufacturerRefsByIds(
+            @Param("ids") Collection<Long> ids);
+
     boolean existsByBrandAndManufacturerRefNormAndIdNot(Brand brand, String manufacturerRefNorm, Long id);
 
     /**

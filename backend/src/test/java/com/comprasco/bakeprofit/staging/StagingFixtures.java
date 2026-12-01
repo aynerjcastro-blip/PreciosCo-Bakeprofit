@@ -39,7 +39,7 @@ public final class StagingFixtures {
     /** Repuestos en ambas listas, como en producción; Ferretería solo exige marcas existentes. */
     public static StagingProperties properties() {
         return new StagingProperties(false, 2, Duration.ofDays(2), Duration.ofDays(7),
-                List.of(SPARE_PARTS, RESTRICTED_ONLY), List.of(SPARE_PARTS));
+                List.of(SPARE_PARTS, RESTRICTED_ONLY), List.of(SPARE_PARTS), List.of(SPARE_PARTS));
     }
 
     public static StoreDomainPolicy domainPolicy() {

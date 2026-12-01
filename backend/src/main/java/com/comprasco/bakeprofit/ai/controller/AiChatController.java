@@ -18,6 +18,7 @@ import com.comprasco.bakeprofit.ai.dto.AiQuotaResponse;
 import com.comprasco.bakeprofit.ai.exception.AiEmptyResponseException;
 import com.comprasco.bakeprofit.ai.exception.AiProviderException;
 import com.comprasco.bakeprofit.ai.facial.FacialAdvisorService;
+import com.comprasco.bakeprofit.ai.parts.PartsAdvisorService;
 import com.comprasco.bakeprofit.ai.service.AiChatService;
 import com.comprasco.bakeprofit.ai.service.AiChatService.ClientGoneException;
 import com.comprasco.bakeprofit.ai.service.AiChatService.PreparedChat;
@@ -74,14 +75,17 @@ public class AiChatController {
     private final AiChatService aiChatService;
     private final AiQuotaService quotaService;
     private final FacialAdvisorService facialAdvisorService;
+    private final PartsAdvisorService partsAdvisorService;
     private final ObjectMapper objectMapper;
 
     public AiChatController(AiChatService aiChatService,
             AiQuotaService quotaService,
-            FacialAdvisorService facialAdvisorService) {
+            FacialAdvisorService facialAdvisorService,
+            PartsAdvisorService partsAdvisorService) {
         this.aiChatService = aiChatService;
         this.quotaService = quotaService;
         this.facialAdvisorService = facialAdvisorService;
+        this.partsAdvisorService = partsAdvisorService;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -115,6 +119,37 @@ public class AiChatController {
             HttpServletResponse response) throws IOException, InterruptedException {
 
         PreparedChat prepared = facialAdvisorService.prepare(request, user);
+        streamTo(response, prepared);
+    }
+
+    /**
+     * Asistente de repuestos para automóviles, con streaming SSE.
+     *
+     * <p>
+     * El usuario describe la pieza y su vehículo ("pastillas de freno para Spark GT 2015") o escribe
+     * la referencia del fabricante. Gasta 1 consulta de la cuota normal; si no se entiende la pieza,
+     * se pregunta y no se cobra. La búsqueda y el orden los hace el backend; el evento {@code done}
+     * trae las piezas con el precio de cada tienda
+     * ({@link com.comprasco.bakeprofit.ai.dto.AiPartsResponse}) y el aviso de compatibilidad, que
+     * también llega al final del texto. El campo {@code section} se ignora.
+     * </p>
+     */
+    @PostMapping("/repuestos")
+    @Operation(summary = "Buscar repuestos de automóvil por pieza, vehículo o referencia (streaming SSE)",
+        description = "Usa el cupo de consultas y devuelve la consulta reservada si no se entiende qué pieza busca.")
+    @ApiResponse(responseCode = "200", description = "Eventos SSE de la respuesta",
+        content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "400", description = "Petición inválida, mensaje que no trata de repuestos o MESSAGE_TOO_LONG_FREE_PLAN si el mensaje nuevo supera el tope gratuito.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "El proveedor no pudo interpretar la consulta.")
+    public void repuestos(
+            @CurrentUser User user,
+            @Valid @RequestBody AiChatRequest request,
+            HttpServletResponse response) throws IOException, InterruptedException {
+
+        PreparedChat prepared = partsAdvisorService.prepare(request, user);
         streamTo(response, prepared);
     }
 

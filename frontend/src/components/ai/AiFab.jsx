@@ -4,6 +4,7 @@ import {
     SuperAvatar,
     DrogueriaAvatar,
     CuidadoAvatar,
+    RepuestosAvatar,
 } from '../ui/icons/AiAvatars';
 import { ChatIcon, CloseIcon } from '../ui/icons/ChatIcons';
 
@@ -11,6 +12,7 @@ const SECTIONS = [
     { slug: 'supermercados', label: 'Supermercados', Icon: SuperAvatar },
     { slug: 'droguerias', label: 'Droguerías', Icon: DrogueriaAvatar },
     { slug: 'cuidado-facial', label: 'Cuidado facial', Icon: CuidadoAvatar },
+    { slug: 'repuestos', label: 'Repuestos', Icon: RepuestosAvatar },
 ];
 
 /**

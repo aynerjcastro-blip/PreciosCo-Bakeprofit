@@ -44,6 +44,21 @@ export function streamAiFacial(payload, onChunk) {
     return streamAi('/api/ai/cuidado-facial', payload, onChunk);
 }
 
+/**
+ * Asistente de repuestos para automóviles: pieza + vehículo, o referencia del fabricante.
+ *
+ * @param {{ message: string, history: Array }} payload — texto libre del usuario
+ * @param {(text: string) => void} onChunk — callback por cada fragmento
+ * @returns {Promise<{ queriesUsed: number, queriesLimit: number, plan: string, disclaimer: string,
+ *          part: string|null, vehicle: string|null, reference: string|null,
+ *          options: Array<{ productId: number, name: string, brand?: string, reference?: string,
+ *            referenceMatch: boolean, vehicleMatch: boolean,
+ *            offers: Array<{ store: string, price: number, url?: string }> }> }>}
+ */
+export function streamAiParts(payload, onChunk) {
+    return streamAi('/api/ai/repuestos', payload, onChunk);
+}
+
 /** Cliente SSE común: errores HTTP (400/429/503) llegan como JSON antes del stream. */
 function streamAi(path, payload, onChunk) {
     return requestAiStream(path, payload, onChunk).finally(invalidateAccountPlan);

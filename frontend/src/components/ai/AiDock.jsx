@@ -1,10 +1,11 @@
-import { SuperAvatar, DrogueriaAvatar, CuidadoAvatar } from '../ui/icons/AiAvatars';
+import { SuperAvatar, DrogueriaAvatar, CuidadoAvatar, RepuestosAvatar } from '../ui/icons/AiAvatars';
 import styles from './AiDock.module.css';
 
 const AI_SECTIONS = [
     { slug: 'supermercados', label: 'Supermercados', Icon: SuperAvatar },
     { slug: 'droguerias', label: 'Droguerías', Icon: DrogueriaAvatar },
     { slug: 'cuidado-facial', label: 'Cuidado facial', Icon: CuidadoAvatar },
+    { slug: 'repuestos', label: 'Repuestos', Icon: RepuestosAvatar },
 ];
 
 export default function AiDock({ onOpenChat }) {
