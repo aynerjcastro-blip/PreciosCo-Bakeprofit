@@ -22,7 +22,7 @@ public record AiChatRequest(
 
         @Pattern(regexp = "supermercados|droguerias|cuidado-facial", message = "Sección desconocida") String section,
 
-        @NotBlank(message = "El mensaje no puede estar vacío") String message,
+        @NotBlank(message = "El mensaje no puede estar vacío") @Size(max = 500, message = "El mensaje no puede superar los 500 caracteres") String message,
 
         @Size(max = AiChatRequest.MAX_HISTORY_TURNS, message = "El historial no puede superar los "
                 + AiChatRequest.MAX_HISTORY_TURNS + " turnos") List<@Valid @NotNull Turn> history) {

@@ -28,7 +28,7 @@ class AiMessageLengthTest {
     private final RecipeExtractor recipes = mock(RecipeExtractor.class);
     private final AiQuotaService quota = mock(AiQuotaService.class);
     private final CatalogContextLoader catalog = mock(CatalogContextLoader.class);
-    private final AiRequestMessages messages = new AiRequestMessages(200, 10);
+    private final AiRequestMessages messages = new AiRequestMessages(200);
     private final SkinProfileExtractor profiles = mock(SkinProfileExtractor.class);
     private final FacialAdvisorService facial = new FacialAdvisorService(quota, profiles, mock(FacialProductFinder.class), messages);
     private final AiChatService service = new AiChatService(catalog, gemini,
@@ -59,16 +59,16 @@ class AiMessageLengthTest {
     @ParameterizedTest @EnumSource(Flow.class)
     void trimsOnlyOuterWhitespace(Flow flow) throws Exception {
         user.setPlan(Plan.FREE);
-        send(flow, " ".repeat(5) + "a".repeat(198) + " ".repeat(5), null);
+        send(flow, "a".repeat(200) + " ", null);
         verifyModelCalled(flow);
     }
 
     @ParameterizedTest @EnumSource(Flow.class)
-    void rejectsOversizeMessageBeforeReservingOrCallingProvider(Flow flow) {
+    void rejectsCombinedHistoryBeforeReservingOrCallingProvider(Flow flow) {
         user.setPlan(Plan.FREE);
         var history = List.of(new AiChatRequest.Turn("user", "a".repeat(98)),
             new AiChatRequest.Turn("assistant", "b "));
-        assertThatThrownBy(() -> send(flow, "b".repeat(201), history))
+        assertThatThrownBy(() -> send(flow, "b".repeat(101), history))
             .isInstanceOf(AiMessageTooLongException.class);
         verifyNoInteractions(gemini, recipes, profiles, quota);
     }
@@ -77,13 +77,6 @@ class AiMessageLengthTest {
     void premiumCanExceedFreeLimit(Flow flow) throws Exception {
         user.setPlan(Plan.PREMIUM);
         send(flow, "a".repeat(201), List.of());
-        verifyModelCalled(flow);
-    }
-
-    @ParameterizedTest @EnumSource(Flow.class)
-    void acceptsLongHistoryWithShortNewMessage(Flow flow) throws Exception {
-        user.setPlan(Plan.FREE);
-        send(flow, "hola", List.of(new AiChatRequest.Turn("assistant", "a".repeat(201))));
         verifyModelCalled(flow);
     }
 

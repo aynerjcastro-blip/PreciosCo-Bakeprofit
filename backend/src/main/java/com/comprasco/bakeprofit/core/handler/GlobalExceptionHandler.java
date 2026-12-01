@@ -1,10 +1,15 @@
 package com.comprasco.bakeprofit.core.handler;
 
+
+
+import com.comprasco.bakeprofit.catalogadmin.exception.EntityInUseException;
+
 import com.comprasco.bakeprofit.ai.exception.AiEmptyResponseException;
 import com.comprasco.bakeprofit.ai.exception.AiInvalidRequestException;
 import com.comprasco.bakeprofit.ai.exception.AiMessageTooLongException;
 import com.comprasco.bakeprofit.ai.exception.AiProviderException;
 import com.comprasco.bakeprofit.ai.exception.AiQuotaExceededException;
+import com.comprasco.bakeprofit.ai.exception.AiRecipeQuotaExceededException;
 import com.comprasco.bakeprofit.auth.exception.AccountLockedException;
 import com.comprasco.bakeprofit.auth.exception.EmailAlreadyExistsException;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
@@ -13,6 +18,10 @@ import com.comprasco.bakeprofit.auth.exception.InactiveUserException;
 import com.comprasco.bakeprofit.auth.exception.InvalidCredentialsException;
 import com.comprasco.bakeprofit.auth.exception.InvalidPasswordChangeException;
 import com.comprasco.bakeprofit.auth.exception.UserNotFoundException;
+import com.comprasco.bakeprofit.catalog.exception.BrandAlreadyExistsException;
+import com.comprasco.bakeprofit.catalog.exception.BrandInUseException;
+import com.comprasco.bakeprofit.catalog.exception.BrandInactiveException;
+import com.comprasco.bakeprofit.catalog.exception.BrandNotFoundException;
 import com.comprasco.bakeprofit.catalog.exception.CategoryAlreadyExistsException;
 import com.comprasco.bakeprofit.catalog.exception.CategoryNotFoundException;
 import com.comprasco.bakeprofit.catalog.exception.InvalidCategoryHierarchyException;
@@ -230,6 +239,7 @@ public class GlobalExceptionHandler {
         @ExceptionHandler({
                         UserNotFoundException.class,
                         CategoryNotFoundException.class,
+                        BrandNotFoundException.class,
                         StoreNotFoundException.class,
                         ProductNotFoundException.class,
                         EntityNotFoundException.class,
@@ -334,6 +344,31 @@ public class GlobalExceptionHandler {
         @ExceptionHandler(ProductAlreadyExistsException.class)
         public ResponseEntity<ErrorResponse> handleProductAlreadyExists(
                         ProductAlreadyExistsException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse error = ErrorResponse.builder()
+                                .timestamp(LocalDateTime.now())
+                                .status(HttpStatus.CONFLICT.value())
+                                .error(HttpStatus.CONFLICT.getReasonPhrase())
+                                .message(ex.getMessage())
+                                .path(request.getRequestURI())
+                                .build();
+
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+        }
+
+        /**
+         * Maneja los conflictos de marcas del panel (HT-26): nombre repetido, marca desactivada
+         * que se intenta asignar a un producto y marca con productos que se intenta eliminar.
+         *
+         * @param ex      excepcion de conflicto de marca
+         * @param request peticion HTTP actual
+         * @return respuesta HTTP 409 Conflict
+         */
+         @ExceptionHandler({ BrandAlreadyExistsException.class, BrandInactiveException.class,
+                      BrandInUseException.class, EntityInUseException.class })
+        public ResponseEntity<ErrorResponse> handleBrandConflict(
+                        RuntimeException ex,
                         HttpServletRequest request) {
 
                 ErrorResponse error = ErrorResponse.builder()
@@ -673,7 +708,6 @@ public class GlobalExceptionHandler {
                                 .timestamp(LocalDateTime.now())
                                 .status(HttpStatus.BAD_REQUEST.value())
                                 .error(HttpStatus.BAD_REQUEST.getReasonPhrase())
-                                .code("MESSAGE_TOO_LONG_FREE_PLAN")
                                 .message(ex.getMessage())
                                 .path(request.getRequestURI())
                                 .build();
@@ -689,9 +723,9 @@ public class GlobalExceptionHandler {
          * @param request peticion HTTP actual
          * @return respuesta HTTP 429 Too Many Requests
          */
-        @ExceptionHandler(AiQuotaExceededException.class)
+        @ExceptionHandler({ AiQuotaExceededException.class, AiRecipeQuotaExceededException.class })
         public ResponseEntity<ErrorResponse> handleAiQuotaExceeded(
-                        AiQuotaExceededException ex,
+                        RuntimeException ex,
                         HttpServletRequest request) {
 
                 ErrorResponse error = ErrorResponse.builder()
@@ -699,7 +733,6 @@ public class GlobalExceptionHandler {
                                 .status(HttpStatus.TOO_MANY_REQUESTS.value())
                                 .error("Too Many Requests")
                                 .code("AI_QUOTA_EXCEEDED")
-                                .quotaType(ex.getQuotaType())
                                 .message(ex.getMessage())
                                 .path(request.getRequestURI())
                                 .build();

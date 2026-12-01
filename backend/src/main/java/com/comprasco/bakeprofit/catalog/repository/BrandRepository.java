@@ -1,27 +1,17 @@
 package com.comprasco.bakeprofit.catalog.repository;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.comprasco.bakeprofit.catalog.entity.Brand;
 
-public interface BrandRepository extends JpaRepository<Brand, Long> {
-
-    @Query("""
-            select b from Brand b where exists (
-                select p.id from Price price join price.product p join price.store s
-                where p.brand = b and p.active = true and s.active = true
-                  and s.category.id = :sectionId
-                  and (:categoryId is null or p.category.id = :categoryId)
-            )
-            order by lower(function('f_unaccent', b.name)), b.id
-            """)
-    List<Brand> findInSearchScope(@Param("sectionId") Long sectionId, @Param("categoryId") Long categoryId);
+// JpaSpecificationExecutor: el listado del panel combina texto y estado (HT-26, D7)
+public interface BrandRepository extends JpaRepository<Brand, Long>, JpaSpecificationExecutor<Brand> {
 
     /**
      * Registra la marca si no existe otra con el mismo nombre sin tildes ni mayúsculas.
@@ -60,4 +50,13 @@ public interface BrandRepository extends JpaRepository<Brand, Long> {
     @Query(value = "SELECT * FROM brands WHERE lower(f_unaccent(name)) = lower(f_unaccent(:name))",
            nativeQuery = true)
     Optional<Brand> findByNameMatchingIndex(@Param("name") String name);
+
+    /**
+     * Indica si OTRA marca (distinta de {@code id}) ya usa ese nombre, con la misma expresión del
+     * índice. Sirve para renombrar: cambiar "Diana" a "DIANA" no es un conflicto consigo misma.
+     */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM brands "
+            + "WHERE lower(f_unaccent(name)) = lower(f_unaccent(:name)) AND id <> :id)",
+           nativeQuery = true)
+    boolean existsOtherWithName(@Param("name") String name, @Param("id") Long id);
 }

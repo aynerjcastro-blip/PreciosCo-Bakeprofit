@@ -6,22 +6,6 @@
 // Vite lee VITE_API_URL del archivo .env; sin él usamos el backend local.
 export const API_ORIGIN = import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
 
-export function responseError(response, body, fallbackMessage, reportLimits = false) {
-    const error = new Error(body?.message ?? body?.error ?? fallbackMessage);
-    error.status = response.status;
-    error.code = body?.code;
-    error.quotaType = body?.quotaType;
-    error.retryAfter = response.headers.get('Retry-After');
-    if (reportLimits) {
-        window.dispatchEvent(new CustomEvent('plan-request-error', { detail: error }));
-    }
-    return error;
-}
-
-export function trimAiMessage(text) {
-    return text.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
-}
-
 /**
  * GET que devuelve el JSON o lanza un Error con `status` (0 si no hubo conexión).
  * @param {string} url URL completa
@@ -40,7 +24,10 @@ export async function getJson(url, { signal, cache, headers, fallbackMessage = '
 
     if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw responseError(response, body, fallbackMessage);
+        const error = new Error(body?.message ?? fallbackMessage);
+        error.status = response.status;
+        error.retryAfter = response.headers.get("Retry-After");
+        throw error;
     }
     return response.json();
 }

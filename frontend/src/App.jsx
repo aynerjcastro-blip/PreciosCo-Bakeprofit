@@ -19,11 +19,11 @@ import SectionPresentation from './pages/SectionPresentation';
 import Explore from './pages/Explore';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminRankings from './pages/AdminRankings';
+import AdminCatalog from './pages/AdminCatalog';
 import Contact from './pages/Contact';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
 import { AuthProvider } from '@/context/AuthContext';
-import PlanLimitNotice from './components/ui/PlanLimitNotice';
 
 function ProfileEntry() {
   const { search } = useLocation();
@@ -42,7 +42,6 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <PlanLimitNotice />
         <Routes>
           {/* Layout Principal con Header y Footer compartidos */}
           <Route path="/" element={<MainLayout />}>
@@ -83,6 +82,7 @@ export default function App() {
                   )}
                 />
                 <Route path="rankings" element={<AdminRankings />} />
+                <Route path="catalogo" element={<AdminCatalog />} />
                 <Route
                   path="precios"
                   element={(
