@@ -1,4 +1,6 @@
 import styles from './Admin.module.css';
+import filters from './UserFilters.module.css';
+import { SearchIcon } from './AdminIcons';
 
 /**
  * Filtros del listado de clientes: texto (nombre o correo), estado y plan.
@@ -6,15 +8,18 @@ import styles from './Admin.module.css';
  */
 export default function UserFilters({ searchText, onSearchText, active, onActive, plan, onPlan }) {
     return (
-        <div className={styles.filters} role="search">
-            <input
-                type="search"
-                className={styles.control}
-                placeholder="Buscar por nombre o correo"
-                aria-label="Buscar por nombre o correo"
-                value={searchText}
-                onChange={(event) => onSearchText(event.target.value)}
-            />
+        <div className={`${styles.filters} ${filters.bar}`} role="search">
+            <div className={filters.search}>
+                <SearchIcon size={18} />
+                <input
+                    type="search"
+                    className={`${styles.control} ${filters.searchInput}`}
+                    placeholder="Buscar por nombre o correo"
+                    aria-label="Buscar por nombre o correo"
+                    value={searchText}
+                    onChange={(event) => onSearchText(event.target.value)}
+                />
+            </div>
 
             <select
                 className={styles.control}

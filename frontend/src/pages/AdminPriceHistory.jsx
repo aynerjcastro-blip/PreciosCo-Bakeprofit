@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PriceHistoryChart from '@/components/admin/PriceHistoryChart';
-import { tableRows, seriesColor } from '@/components/admin/priceHistorySeries';
+import { tableRows, seriesColor, summarize } from '@/components/admin/priceHistorySeries';
+import KpiCard, { KpiGrid } from '@/components/admin/KpiCard';
+import SegmentedControl from '@/components/admin/SegmentedControl';
+import { ChartLineIcon, StoreIcon, TagIcon, TrendDownIcon, TrendUpIcon } from '@/components/admin/AdminIcons';
 import adminStyles from '@/components/admin/Admin.module.css';
 import styles from '@/components/admin/AdminPriceHistory.module.css';
-import { getPriceHistory } from '@/api/admin';
+import { getPriceHistory, getProductRankings } from '@/api/admin';
 import { searchProducts } from '@/api/products';
 
 /** Conjunto vacío estable (para no crear uno nuevo en cada render). */
@@ -19,6 +22,9 @@ const RANGES = [
 const COP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const DATE_TIME = new Intl.DateTimeFormat('es-CO', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
+const COMPACT_COP = new Intl.NumberFormat('es-CO', {
+    style: 'currency', currency: 'COP', notation: 'compact', maximumFractionDigits: 1,
 });
 const DAY = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -100,6 +106,93 @@ function ProductPicker({ onPick }) {
     );
 }
 
+const PERCENT = new Intl.NumberFormat('es-CO', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+
+/** Tarjetas con las cifras clave del producto en el rango elegido. */
+function HistoryKpis({ summary }) {
+    if (!summary) return null;
+    const { lowestNow, storesNow, storesTotal, change, rangeMin, rangeMax } = summary;
+    const changeTrend = change && {
+        direction: change.ratio < 0 ? 'down' : change.ratio > 0 ? 'up' : 'flat',
+        // Para quien compra, que baje el precio es bueno
+        good: change.ratio === 0 ? undefined : change.ratio < 0,
+        text: change.ratio === 0 ? 'sin cambio' : `${PERCENT.format(change.ratio)} en el rango`,
+    };
+
+    return (
+        <KpiGrid label="Cifras clave del producto">
+            <KpiCard
+                icon={TagIcon}
+                label="Precio más bajo hoy"
+                value={lowestNow ? COP.format(lowestNow.value) : 'Sin dato'}
+                hint={lowestNow ? `en ${lowestNow.storeName}` : 'Ninguna tienda lo confirmó recientemente'}
+            />
+            <KpiCard
+                icon={change && change.ratio > 0 ? TrendUpIcon : TrendDownIcon}
+                label="Variación"
+                value={change ? COP.format(change.to - change.from) : '—'}
+                trend={changeTrend || undefined}
+                hint={change ? `desde ${COP.format(change.from)}` : 'Sin precio al inicio del rango'}
+            />
+            <KpiCard
+                icon={StoreIcon}
+                label="Tiendas con precio vigente"
+                value={`${storesNow} de ${storesTotal}`}
+                hint={storesNow < storesTotal ? 'Algunas dejaron de reportar' : 'Todas reportan precio'}
+            />
+            <KpiCard
+                icon={ChartLineIcon}
+                label="Rango de precios"
+                value={rangeMin && rangeMax && rangeMin.value !== rangeMax.value
+                    ? `${COMPACT_COP.format(rangeMin.value)} – ${COMPACT_COP.format(rangeMax.value)}`
+                    : rangeMin ? COP.format(rangeMin.value) : '—'}
+                hint={rangeMin ? `mínimo en ${rangeMin.storeName}, ${DAY.format(new Date(`${rangeMin.date.slice(0, 10)}T00:00:00Z`))}` : null}
+            />
+        </KpiGrid>
+    );
+}
+
+/** Pantalla inicial: qué hace la sección y accesos rápidos a los productos más seguidos. */
+function StartHere({ onPick }) {
+    const [popular, setPopular] = useState(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        getProductRankings('DAYS_30', controller.signal)
+            .then((data) => setPopular(data.mostFollowed.slice(0, 6)))
+            .catch((e) => {
+                if (e.name !== 'AbortError') setPopular([]);
+            });
+        return () => controller.abort();
+    }, []);
+
+    return (
+        <section className={adminStyles.card}>
+            <div className={adminStyles.emptyState}>
+                <span className={adminStyles.emptyIcon}><ChartLineIcon size={22} /></span>
+                <p className={adminStyles.emptyTitle}>Elige un producto</p>
+                <p className={adminStyles.emptyText}>
+                    Verás una línea por tienda con cada cambio de precio, cuándo se registró y de qué fuente salió.
+                </p>
+                {popular?.length > 0 && (
+                    <div className={styles.quickPicks}>
+                        <p className={styles.quickTitle}>Los más seguidos</p>
+                        <ul className={styles.chips}>
+                            {popular.map((p) => (
+                                <li key={p.productId}>
+                                    <button type="button" className={styles.chip} onClick={() => onPick(p.productId)}>
+                                        {p.name}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
 /**
  * Historial de precios para el administrador (HT-27, RF44, RF68): una serie por tienda con sus fechas
  * y, debajo, la tabla de periodos registrados con su fuente. El producto elegido queda en la URL
@@ -142,6 +235,15 @@ export default function AdminPriceHistory() {
     const rangeStart = data?.from ? new Date(`${data.from}T00:00:00`).getTime() : null;
     const loaded = data && String(data.productId) === String(productId);
 
+    const summary = useMemo(
+        () => (data && data.stores.length ? summarize(data.stores, data) : null),
+        [data],
+    );
+
+    function pick(id) {
+        setParams({ producto: String(id) });
+    }
+
     function toggle(storeId) {
         const next = new Set(hidden);
         if (next.has(storeId)) next.delete(storeId); else next.add(storeId);
@@ -160,11 +262,9 @@ export default function AdminPriceHistory() {
                 </div>
             </header>
 
-            <ProductPicker onPick={(id) => setParams({ producto: String(id) })} />
+            <ProductPicker onPick={pick} />
 
-            {!productId && (
-                <p className={styles.empty}>Busca un producto para ver su historial de precios.</p>
-            )}
+            {!productId && <StartHere onPick={pick} />}
 
             {error && (
                 <div className={`${adminStyles.notice} ${adminStyles.noticeError}`} role="alert">
@@ -173,45 +273,61 @@ export default function AdminPriceHistory() {
             )}
 
             {productId && loaded && (
-                <section className={adminStyles.card} aria-labelledby="ph-product">
-                    <div className={styles.cardHeader}>
-                        <div>
-                            <h2 id="ph-product" className={styles.product}>{data.productName}</h2>
-                            <p className={styles.productMeta}>
-                                {[data.brand, data.category, data.unit].filter(Boolean).join(' · ')}
-                            </p>
+                <>
+                    <section className={`${adminStyles.card} ${styles.productCard}`} aria-labelledby="ph-product">
+                        {loading && <div className={adminStyles.loadingBar} role="progressbar" aria-label="Cargando historial" />}
+                        <div className={styles.cardHeader}>
+                            <div className={styles.productHead}>
+                                <span className={styles.productIcon}><TagIcon size={20} /></span>
+                                <div>
+                                    <h2 id="ph-product" className={styles.product}>{data.productName}</h2>
+                                    <p className={styles.productMeta}>
+                                        {[data.brand, data.category, data.unit].filter(Boolean).join(' · ') || 'Sin marca ni categoría'}
+                                    </p>
+                                </div>
+                            </div>
+                            <SegmentedControl
+                                label="Rango de fechas"
+                                options={RANGES}
+                                value={days}
+                                onChange={setDays}
+                                disabled={loading}
+                            />
                         </div>
-                        <div className={styles.ranges} role="group" aria-label="Rango de fechas">
-                            {RANGES.map((range) => (
-                                <button
-                                    key={range.label}
-                                    type="button"
-                                    className={`${styles.range} ${range.value === days ? styles.rangeActive : ''}`}
-                                    aria-pressed={range.value === days}
-                                    onClick={() => setDays(range.value)}
-                                    disabled={loading}
-                                >
-                                    {range.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+                    </section>
+
+                    {stores.length > 0 && <HistoryKpis summary={summary} />}
 
                     {stores.length === 0 ? (
-                        <p className={styles.empty} role="status">
-                            {data.from
-                                ? `No hay precios registrados de este producto desde el ${DAY.format(new Date(`${data.from}T00:00:00Z`))}.`
-                                : 'No hay precios registrados de este producto.'}
-                        </p>
+                        <section className={adminStyles.card}>
+                            <div className={adminStyles.emptyState} role="status">
+                                <span className={adminStyles.emptyIcon}><ChartLineIcon size={22} /></span>
+                                <p className={adminStyles.emptyTitle}>Sin precios en este rango</p>
+                                <p className={adminStyles.emptyText}>
+                                    {data.from
+                                        ? `No hay precios registrados de este producto desde el ${DAY.format(new Date(`${data.from}T00:00:00Z`))}. Prueba con «Todo».`
+                                        : 'Este producto todavía no tiene precios registrados en ninguna tienda.'}
+                                </p>
+                            </div>
+                        </section>
                     ) : (
                         <>
-                            <PriceHistoryChart stores={stores} rangeStart={rangeStart} hidden={hidden} onToggle={toggle} />
-                            <p className={styles.note}>
-                                La línea se corta cuando una tienda pasó más de {Math.round(data.gapThresholdHours / 24)} días
-                                sin que se confirmara su precio. Haz clic en una tienda para ocultarla o mostrarla.
-                            </p>
+                            <section className={`${adminStyles.card} ${styles.section}`} aria-labelledby="ph-chart">
+                                <h3 id="ph-chart" className={adminStyles.sectionTitle}>Evolución por tienda</h3>
+                                <p className={`${adminStyles.sectionHint} ${styles.sectionHintGap}`}>
+                                    La línea se corta cuando una tienda pasó más de {Math.round(data.gapThresholdHours / 24)} días
+                                    sin confirmar su precio. Toca una tienda para ocultarla o mostrarla.
+                                </p>
+                                <PriceHistoryChart stores={stores} rangeStart={rangeStart} hidden={hidden} onToggle={toggle} />
+                            </section>
 
-                            <h3 className={styles.tableTitle}>Precios registrados</h3>
+                            <section className={adminStyles.card} aria-labelledby="ph-table">
+                                <div className={styles.section}>
+                                    <h3 id="ph-table" className={adminStyles.sectionTitle}>Precios registrados</h3>
+                                    <p className={adminStyles.sectionHint}>
+                                        {rows.length} {rows.length === 1 ? 'periodo' : 'periodos'} de precio, del más reciente al más antiguo.
+                                    </p>
+                                </div>
                             <div className={`${adminStyles.tableWrap} viz-series`}>
                                 <table className={adminStyles.table}>
                                     <thead>
@@ -249,9 +365,10 @@ export default function AdminPriceHistory() {
                                     </tbody>
                                 </table>
                             </div>
+                            </section>
                         </>
                     )}
-                </section>
+                </>
             )}
 
             {productId && loading && !loaded && <p className={styles.empty}>Cargando historial...</p>}

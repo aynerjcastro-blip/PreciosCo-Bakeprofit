@@ -167,3 +167,95 @@
     color: var(--text-muted);
     font-size: 0.85rem;
 }
+
+/* ---------- Rediseño: tarjetas por bloque ---------- */
+.productCard {
+    margin-bottom: 20px;
+}
+
+.productCard .cardHeader {
+    align-items: center;
+    margin: 0;
+    padding: 18px 20px;
+}
+
+.productHead {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.productIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    color: var(--color-primary);
+}
+
+.section {
+    margin-bottom: 20px;
+    padding: 20px;
+}
+
+.section:last-child {
+    margin-bottom: 0;
+}
+
+.sectionHintGap {
+    margin-bottom: 16px;
+}
+
+/* Accesos rápidos de la pantalla inicial */
+.quickPicks {
+    margin-top: 12px;
+}
+
+.quickTitle {
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chip {
+    max-width: 280px;
+    padding: 8px 14px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.chip:hover {
+    border-color: var(--color-primary);
+}
+
+.chip:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}

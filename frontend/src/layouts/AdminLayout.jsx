@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { ActivityIcon, ChartLineIcon, TrophyIcon, UsersIcon } from '@/components/admin/AdminIcons';
 import styles from './AdminLayout.module.css';
 
 /**
@@ -6,32 +7,36 @@ import styles from './AdminLayout.module.css';
  * basta con agregarla aquí y declarar su ruta hija de /admin en App.jsx.
  */
 const SECTIONS = [
-    { to: '/admin/clientes', label: 'Clientes totales' },
-    { to: '/admin/metricas', label: 'Métricas de clientes' },
-    { to: '/admin/rankings', label: 'Rankings de productos' },
-    { to: '/admin/precios', label: 'Historial de precios' },
+    { to: '/admin/clientes', label: 'Clientes', Icon: UsersIcon },
+    { to: '/admin/metricas', label: 'Métricas de clientes', Icon: ActivityIcon },
+    { to: '/admin/rankings', label: 'Rankings de productos', Icon: TrophyIcon },
+    { to: '/admin/precios', label: 'Historial de precios', Icon: ChartLineIcon },
 ];
 
 /**
- * Marco común de las pantallas del dashboard (HU-44, HU-45, HU-46): barra de secciones arriba y, debajo,
- * la pantalla de la sección activa. Va dentro de AdminRoute, que ya exige el rol ADMIN.
+ * Marco común de las pantallas del dashboard (HU-44, HU-45, HU-46, HT-27): barra de secciones arriba
+ * y, debajo, la pantalla de la sección activa. Va dentro de AdminRoute, que ya exige el rol ADMIN.
  */
 export default function AdminLayout() {
     return (
         <>
-            <nav className={styles.bar} aria-label="Secciones del dashboard">
-                <ul className={styles.tabs}>
-                    {SECTIONS.map((section) => (
-                        <li key={section.to}>
-                            <NavLink
-                                to={section.to}
-                                className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ''}`}
-                            >
-                                {section.label}
-                            </NavLink>
-                        </li>
-                    ))}
-                </ul>
+            <nav className={styles.bar} aria-label="Secciones del panel de administración">
+                <div className={styles.inner}>
+                    <span className={styles.badge}>Panel admin</span>
+                    <ul className={styles.tabs}>
+                        {SECTIONS.map(({ to, label, Icon }) => (
+                            <li key={to}>
+                                <NavLink
+                                    to={to}
+                                    className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ''}`}
+                                >
+                                    <Icon size={17} />
+                                    {label}
+                                </NavLink>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </nav>
             <Outlet />
         </>

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { activateUser, deactivateUser, deleteUser } from '@/api/admin';
+import { activateUser, deactivateUser, deleteUser, getUserSummary } from '@/api/admin';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
+import KpiCard, { KpiGrid } from '@/components/admin/KpiCard';
+import { CalendarIcon, DownloadIcon, PlusIcon, StarIcon, UserCheckIcon, UsersIcon } from '@/components/admin/AdminIcons';
+import { exportUsersCsv } from '@/components/admin/exportUsersCsv';
 import UserFilters from '@/components/admin/UserFilters';
 import UserFormDialog from '@/components/admin/UserFormDialog';
 import UserHistoryDialog from '@/components/admin/UserHistoryDialog';
@@ -23,6 +26,43 @@ function errorMessage(error) {
     return error.message;
 }
 
+const integer = new Intl.NumberFormat('es-CO');
+const percent = new Intl.NumberFormat('es-CO', { style: 'percent', maximumFractionDigits: 0 });
+const monthName = new Intl.DateTimeFormat('es-CO', { month: 'long', timeZone: 'UTC' });
+
+/** Nombre del mes anterior a `monthStart` («2026-11-01» -> «octubre»). */
+function previousMonthName(monthStart) {
+    const [y, m] = monthStart.split('-').map(Number);
+    return monthName.format(new Date(Date.UTC(y, m - 2, 1)));
+}
+
+/** Resumen de clientes para las tarjetas; se vuelve a pedir con `reloadKey`. */
+function useUserSummary(reloadKey) {
+    const [result, setResult] = useState({ key: null, data: null });
+    useEffect(() => {
+        const controller = new AbortController();
+        getUserSummary(controller.signal)
+            .then((data) => setResult({ key: reloadKey, data }))
+            .catch((error) => {
+                if (error.name !== 'AbortError') setResult((prev) => ({ key: reloadKey, data: prev.data }));
+            });
+        return () => controller.abort();
+    }, [reloadKey]);
+    return result.data;
+}
+
+/** Tendencia de registros del mes frente al anterior: flecha + texto (nunca solo color). */
+function registrationsTrend(summary) {
+    const diff = summary.registeredThisMonth - summary.registeredLastMonth;
+    const prev = previousMonthName(summary.monthStart);
+    if (diff === 0) return { direction: 'flat', text: `igual que ${prev}` };
+    return {
+        direction: diff > 0 ? 'up' : 'down',
+        good: diff > 0,
+        text: `${diff > 0 ? '+' : '−'}${integer.format(Math.abs(diff))} vs ${prev}`,
+    };
+}
+
 /**
  * Panel del administrador para gestionar las cuentas de clientes (HU-44, SCRUM-378):
  * lista con filtros y acciones de crear, editar, activar, desactivar, eliminar y ver historial.
@@ -40,9 +80,30 @@ export default function AdminDashboard() {
     const [notice, setNotice] = useState(null);
     const [busyId, setBusyId] = useState(null);
 
+    const [exporting, setExporting] = useState(false);
+
     const { data, error, loading } = useAdminUsers({ q, active, plan }, page, reloadKey);
+    const summary = useUserSummary(reloadKey);
     const users = data?.content ?? null;
     const pageInfo = data?.page;
+    const filtered = Boolean(q || active || plan);
+
+    const handleExport = async () => {
+        setExporting(true);
+        setNotice(null);
+        try {
+            const count = await exportUsersCsv({ q, active, plan });
+            setNotice({
+                kind: 'success',
+                text: `Se descargó un CSV con ${integer.format(count)} ${count === 1 ? 'cliente' : 'clientes'}`
+                    + `${filtered ? ' que cumplen los filtros' : ''}.`,
+            });
+        } catch (err) {
+            setNotice({ kind: 'error', text: `No se pudo exportar: ${errorMessage(err)}` });
+        } finally {
+            setExporting(false);
+        }
+    };
 
     // El texto buscado se aplica tras una pausa y siempre vuelve a la primera página
     useEffect(() => {
@@ -125,12 +186,71 @@ export default function AdminDashboard() {
             <header className={styles.header}>
                 <div>
                     <h1 className={styles.title}>Clientes</h1>
-                    <p className={styles.subtitle}>Administra las cuentas de los clientes de PreciosCo.</p>
+                    <p className={styles.subtitle}>
+                        Administra las cuentas de los clientes de PreciosCo: planes, estado de acceso e historial de
+                        cambios.
+                    </p>
                 </div>
-                <button type="button" className={styles.primary} onClick={() => setDialog({ type: 'create' })}>
-                    Nuevo cliente
-                </button>
+                <div className={styles.headerActions}>
+                    <button
+                        type="button"
+                        className={`${styles.secondary} ${styles.withIcon}`}
+                        onClick={handleExport}
+                        disabled={exporting || pageInfo?.totalElements === 0}
+                        aria-describedby="export-hint"
+                    >
+                        <DownloadIcon size={17} />
+                        {exporting ? 'Exportando...' : 'Exportar CSV'}
+                    </button>
+                    <span id="export-hint" className={styles.srOnly}>
+                        Descarga los clientes que cumplen los filtros actuales
+                    </span>
+                    <button
+                        type="button"
+                        className={`${styles.primary} ${styles.withIcon}`}
+                        onClick={() => setDialog({ type: 'create' })}
+                    >
+                        <PlusIcon size={17} />
+                        Nuevo cliente
+                    </button>
+                </div>
             </header>
+
+            <KpiGrid label="Resumen de clientes">
+                <KpiCard
+                    icon={UsersIcon}
+                    label="Total clientes"
+                    value={summary ? integer.format(summary.total) : null}
+                    loading={!summary}
+                    hint="Cuentas de clientes registradas"
+                />
+                <KpiCard
+                    icon={UserCheckIcon}
+                    label="Clientes activos"
+                    value={summary ? integer.format(summary.active) : null}
+                    loading={!summary}
+                    hint={summary && summary.total > 0
+                        ? `${percent.format(summary.active / summary.total)} del total · ${integer.format(summary.total - summary.active)} inactivos`
+                        : 'Pueden iniciar sesión'}
+                />
+                <KpiCard
+                    icon={StarIcon}
+                    label="Plan Premium"
+                    value={summary ? integer.format(summary.premium) : null}
+                    loading={!summary}
+                    hint={summary && summary.total > 0
+                        ? `${percent.format(summary.premium / summary.total)} de los clientes`
+                        : 'Clientes con suscripción'}
+                />
+                <KpiCard
+                    icon={CalendarIcon}
+                    label="Registros del mes"
+                    value={summary ? integer.format(summary.registeredThisMonth) : null}
+                    loading={!summary}
+                    trend={summary ? registrationsTrend(summary) : undefined}
+                    hint={summary ? `desde el 1 de ${monthName.format(new Date(`${summary.monthStart}T00:00:00Z`))}` : null}
+                />
+            </KpiGrid>
 
             {notice && (
                 <div

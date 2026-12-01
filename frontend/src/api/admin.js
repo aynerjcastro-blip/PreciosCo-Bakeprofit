@@ -156,3 +156,15 @@ const ADMIN_PRICES = `${API_ORIGIN}/api/admin/prices`;
 export function getPriceHistory(productId, days = 90, signal) {
     return request(`/products/${productId}/history`, { base: ADMIN_PRICES, params: { days }, signal });
 }
+
+/**
+ * Resumen de clientes para las tarjetas del panel (HU-44): total, activos, Premium y registros del
+ * mes en curso y del anterior.
+ *
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{total: number, active: number, premium: number, registeredThisMonth: number,
+ *          registeredLastMonth: number, monthStart: string}>}
+ */
+export function getUserSummary(signal) {
+    return request('/summary', { signal });
+}

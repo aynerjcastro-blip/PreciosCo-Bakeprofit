@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.comprasco.bakeprofit.auth.dto.AdminAuditEntryResponse;
+import com.comprasco.bakeprofit.auth.dto.AdminUserSummaryResponse;
+import com.comprasco.bakeprofit.auth.service.AdminUserSummaryService;
 import com.comprasco.bakeprofit.auth.dto.AdminCreateUserRequest;
 import com.comprasco.bakeprofit.auth.dto.AdminUpdateUserRequest;
 import com.comprasco.bakeprofit.auth.dto.AdminUserCreatedResponse;
@@ -52,15 +54,18 @@ public class AdminUserController {
     private final AdminUserCreationService adminUserCreationService;
     private final AdminAuditService adminAuditService;
     private final AccountDeletionService accountDeletionService;
+    private final AdminUserSummaryService adminUserSummaryService;
 
     public AdminUserController(AdminUserService adminUserService,
             AdminUserCreationService adminUserCreationService,
             AdminAuditService adminAuditService,
-            AccountDeletionService accountDeletionService) {
+            AccountDeletionService accountDeletionService,
+            AdminUserSummaryService adminUserSummaryService) {
         this.adminUserService = adminUserService;
         this.adminUserCreationService = adminUserCreationService;
         this.adminAuditService = adminAuditService;
         this.accountDeletionService = accountDeletionService;
+        this.adminUserSummaryService = adminUserSummaryService;
     }
 
     @Operation(summary = "Listar y filtrar clientes",
@@ -84,6 +89,17 @@ public class AdminUserController {
             @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
         AdminUserSearchCriteria criteria = AdminUserSearchCriteria.of(q, active, plan);
         return ResponseEntity.ok(adminUserService.search(criteria, page, size));
+    }
+
+    @Operation(summary = "Resumen de clientes",
+            description = "Total, activos, Premium y registros del mes en curso y del anterior, para las "
+                    + "tarjetas del panel. Mismo universo que el listado (clientes no eliminados)")
+    @ApiResponse(responseCode = "200", description = "Resumen")
+    @ApiResponse(responseCode = "401", description = "Sin sesión")
+    @ApiResponse(responseCode = "403", description = "No es administrador")
+    @GetMapping("/summary")
+    public ResponseEntity<AdminUserSummaryResponse> summary() {
+        return ResponseEntity.ok(adminUserSummaryService.summary());
     }
 
     @Operation(summary = "Consultar cliente por ID")

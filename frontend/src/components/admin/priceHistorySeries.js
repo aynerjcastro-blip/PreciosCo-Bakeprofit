@@ -84,3 +84,53 @@ export const MAX_SERIES = 8;
 export function seriesColor(index) {
     return `var(--series-${(index % MAX_SERIES) + 1})`;
 }
+
+/**
+ * Cifras clave del historial (tarjetas de la página).
+ *
+ * - Precio vigente de una tienda: su último periodo, si se vio dentro del umbral de huecos antes del
+ *   final del rango (si no, la tienda dejó de reportar y no cuenta como vigente).
+ * - Variación: precio más bajo vigente frente al precio más bajo al inicio del rango.
+ *
+ * @param {Array} stores series del backend
+ * @param {{from: string|null, to: string, gapThresholdHours: number}} meta
+ * @returns {{lowestNow: {value: number, storeName: string}|null, storesNow: number, storesTotal: number,
+ *            change: {from: number, to: number, ratio: number}|null,
+ *            rangeMin: {value: number, storeName: string, date: string}|null,
+ *            rangeMax: {value: number, storeName: string, date: string}|null}}
+ */
+export function summarize(stores, { from, to, gapThresholdHours }) {
+    const endOfRange = toMillis(`${to}T23:59:59`);
+    const cutoff = endOfRange - gapThresholdHours * 3_600_000;
+    const rangeStart = from ? toMillis(`${from}T00:00:00`) : null;
+
+    const current = stores
+        .map((s) => ({ store: s, last: s.periods[s.periods.length - 1] }))
+        .filter(({ last }) => last && toMillis(last.lastSeen) >= cutoff)
+        .map(({ store, last }) => ({ value: Number(last.value), storeName: store.storeName }));
+    const lowestNow = current.reduce((best, c) => (best == null || c.value < best.value ? c : best), null);
+
+    // Precio de cada tienda al inicio del rango (o su primer precio si empezó a reportar después)
+    const startValues = stores
+        .map((s) => {
+            if (!s.periods.length) return null;
+            const t = rangeStart ?? toMillis(s.periods[0].from);
+            return valueAt(s.periods, t) ?? Number(s.periods[0].value);
+        })
+        .filter((v) => v != null);
+    const startMin = startValues.length ? Math.min(...startValues) : null;
+    const change = lowestNow && startMin ? { from: startMin, to: lowestNow.value, ratio: (lowestNow.value - startMin) / startMin } : null;
+
+    let rangeMin = null;
+    let rangeMax = null;
+    for (const s of stores) {
+        for (const p of s.periods) {
+            const value = Number(p.value);
+            const date = p.from < (from ?? '') ? `${from}T00:00:00` : p.from;
+            if (!rangeMin || value < rangeMin.value) rangeMin = { value, storeName: s.storeName, date };
+            if (!rangeMax || value > rangeMax.value) rangeMax = { value, storeName: s.storeName, date };
+        }
+    }
+
+    return { lowestNow, storesNow: current.length, storesTotal: stores.length, change, rangeMin, rangeMax };
+}

@@ -1,0 +1,139 @@
+/* Tarjetas KPI del panel de administración. Solo tokens: claro y oscuro. */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 0 0 24px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-soft);
+}
+
+.top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    color: var(--color-primary);
+}
+
+/* Cifras con la fuente del cuerpo y dígitos tabulares: el 0 de la fuente de títulos parece una θ */
+.value {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.hint {
+    color: var(--text-muted);
+}
+
+.trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.trendGood {
+    background: var(--badge-resuelto-bg);
+    color: var(--badge-resuelto-text);
+}
+
+.trendBad {
+    background: var(--alert-error-bg);
+    color: var(--badge-reportado-text);
+}
+
+.trendNeutral {
+    background: var(--badge-eliminado-bg);
+    color: var(--badge-eliminado-text);
+}
+
+/* Punto "en vivo" (pulso suave) */
+.live {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-secondary);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-secondary) 60%, transparent);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.skeleton {
+    display: inline-block;
+    width: 72px;
+    height: 1.6rem;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--border-color), color-mix(in srgb, var(--border-color) 40%, transparent), var(--border-color));
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+    to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live,
+    .skeleton {
+        animation: none;
+    }
+}
