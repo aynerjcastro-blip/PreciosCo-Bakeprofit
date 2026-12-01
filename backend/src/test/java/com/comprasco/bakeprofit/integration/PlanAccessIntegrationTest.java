@@ -1,5 +1,6 @@
 package com.comprasco.bakeprofit.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -38,8 +39,8 @@ class PlanAccessIntegrationTest {
 
     @Transactional
     @ParameterizedTest
-    @CsvSource({"chat,20,0", "cuidado-facial,20,0", "supermercados/receta,0,10"})
-    void monthlyAllowanceHasItsOwnErrorCode(String route, int queries, int recipes) throws Exception {
+    @CsvSource({"chat,20,0,CONSULTA", "cuidado-facial,20,0,CONSULTA", "supermercados/receta,0,10,RECETA"})
+    void monthlyAllowanceHasItsOwnErrorCode(String route, int queries, int recipes, String quotaType) throws Exception {
         String email = UUID.randomUUID() + "@example.test";
         jdbc.update("""
                 INSERT INTO users(name,email,password,role,active,auth_provider,registration_date,ai_queries_used,ai_recipes_used)
@@ -52,7 +53,12 @@ class PlanAccessIntegrationTest {
                     {"section":"supermercados","message":"arroz"}
                     """))
             .andExpect(status().isTooManyRequests())
-            .andExpect(jsonPath("$.code").value("AI_QUOTA_EXCEEDED"));
+            .andExpect(jsonPath("$.code").value("AI_QUOTA_EXCEEDED"))
+            .andExpect(jsonPath("$.quotaType").value(quotaType));
+        assertThat(jdbc.queryForObject("SELECT ai_queries_used FROM users WHERE email = ?", Integer.class, email))
+            .isEqualTo(queries);
+        assertThat(jdbc.queryForObject("SELECT ai_recipes_used FROM users WHERE email = ?", Integer.class, email))
+            .isEqualTo(recipes);
     }
 
     @ParameterizedTest(name = "{0} {1} requiere sesión")

@@ -119,7 +119,8 @@ class FreemiumFollowIntegrationTest {
         String token = "Bearer " + jwt.generateToken(user.getEmail(), "USER");
         mvc.perform(post("/api/follows").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":" + products.get(5) + "}"))
-            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("PLAN_LIMIT_REACHED"));
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("PLAN_LIMIT_REACHED"))
+            .andExpect(jsonPath("$.quotaType").doesNotExist());
         mvc.perform(post("/api/follows").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":" + products.getFirst() + "}"))
             .andExpect(status().isConflict());

@@ -2,7 +2,7 @@
 
 Análisis y especificación: historias de usuario, modelo de negocio, requisitos y trazabilidad
 
-Documento iniciado el 15 de octubre de 2026 · Versión 1.2 (planificación del Sprint 4) · Actualizado el 21 de noviembre de 2026
+Documento iniciado el 15 de octubre de 2026 · Versión 1.3 (planificación del Sprint 4) · Actualizado el 30 de noviembre de 2026
 
 **Universidad Popular del Cesar** · Programa de Ingeniería de Sistemas · Asignatura: Ingeniería de Software I · Docente: John Jairo Patiño Vanegas
 
@@ -200,7 +200,7 @@ Como visitante, quiero ver los productos agrupados por categoría, para explorar
 - Combinar categoría y texto filtra por ambos (mínimo 2 casos probados).
 - Las categorías siguen dos niveles: sección raíz y categoría hoja; los productos pertenecen a la hoja.
 
-**HU-06a · Filtrar por nombre y categoría** — RF06 (parcial; se completa con HU-06b y HU-35) · OB-01, OB-02 · S
+**HU-06a · Filtrar por nombre y categoría** — RF06 (parcial; se completa con HU-06b) · OB-01, OB-02 · S
 
 Como visitante, quiero filtrar los resultados por nombre y categoría, para quedarme solo con lo que me conviene.
 
@@ -209,7 +209,7 @@ Como visitante, quiero filtrar los resultados por nombre y categoría, para qued
 - Si hay una sección seleccionada, las opciones de categoría y tienda pertenecen a esa sección y la búsqueda envía su ID real. «Todas» elimina la categoría, no la sección.
 - Al cambiar de sección se limpian categoría, tiendas y página; un sector desconocido no ejecuta una búsqueda global y un fallo de filtros ofrece reintento.
 - Una categoría inexistente responde 404; una categoría que existe pero no tiene productos responde vacío, sin error.
-- Se separó de HU-06 por alcance del Sprint 1; los filtros por tienda y por rango de precio pasaron a HU-06b, y el filtro por marca, a HU-35.
+- Se separó de HU-06 por alcance del Sprint 1; los filtros por tienda y por rango de precio pasaron a HU-06b.
 
 **HU-06b · Filtrar por tienda y rango de precio** — RF06 · OB-01, OB-02 · M
 
@@ -482,16 +482,7 @@ Como visitante, quiero entrar a la sección de repuestos para automóviles y ver
 
 ### Historias de búsqueda y vigencia
 
-HU-35 (SCRUM-305) se retoma en el Sprint 4 después de que el flujo de pagos funcione de punta a punta. HU-36 permanece en backlog, según DP-38.
-
-**HU-35 · Filtrar por marca** — RF06 (completa el filtro por marca que no cubrieron HU-06a ni HU-06b) · OB-01, OB-02 · S
-
-Como visitante, quiero filtrar los resultados por marca, para quedarme solo con los productos de las marcas que me interesan.
-
-- Filtrar por una marca deja solo los productos de esa marca.
-- El filtro se resuelve en el backend, no con una manipulación visual del cliente.
-- Combinado con nombre, categoría, tienda y rango de precio (HU-06a y HU-06b), el resultado cumple todos los filtros a la vez y conserva la paginación.
-- Un producto sin marca no aparece cuando se filtra por marca, y sí aparece cuando no hay filtro de marca.
+HU-36 permanece en backlog, según DP-38.
 
 **HU-36 · Vigencia del precio según su última confirmación** — RF07, RF08, RF10 · OB-02, OB-03 · por estimar
 
@@ -539,7 +530,7 @@ Como consumidor con sesión, quiero buscar productos de cuidado facial según mi
 
 Como consumidor con sesión, quiero ver mi plan vigente, los límites de IA y seguimiento y mi consumo para saber qué funciones puedo usar.
 
-- En Gratuito se muestran 20 consultas al mes, 200 caracteres por mensaje completo y hasta 5 productos seguidos. El consumidor ve cuántas consultas ha usado y cuántos productos sigue.
+- En Gratuito se muestran 20 consultas al mes, 200 caracteres por mensaje nuevo y hasta 5 productos seguidos. El consumidor ve cuántas consultas ha usado y cuántos productos sigue.
 - Las recetas se muestran por separado con su consumo del mes y su límite de 10. Pedir una receta solo incrementa el contador de recetas.
 - En Premium se muestran los límites ampliados vigentes y su consumo.
 
@@ -554,7 +545,7 @@ Como consumidor con sesión, quiero suscribirme a Premium para ampliar mis lími
 
 Como consumidor con plan Gratuito, quiero conocer qué límite alcancé y cómo pasar a Premium cuando el sistema bloquea una acción.
 
-- Se permiten la vigésima consulta del mes, un mensaje completo de 200 caracteres y el quinto producto seguido. Se bloquean la vigésima primera consulta del mes, los mensajes completos de 201 caracteres y el sexto seguimiento simultáneo. El reinicio mensual vuelve a habilitar las 20 consultas.
+- Se permiten la vigésima consulta del mes, un mensaje nuevo de 200 caracteres y el quinto producto seguido. Se bloquean la vigésima primera consulta del mes, un mensaje nuevo de 201 caracteres (HTTP 400, MESSAGE_TOO_LONG_FREE_PLAN) y el sexto seguimiento simultáneo. El reinicio mensual vuelve a habilitar las 20 consultas. El historial enviado no cuenta para el tope de caracteres.
 - El aviso identifica el límite y ofrece adquirir Premium. Cerrar el chat o cambiar de sección no restaura la cuota.
 - La comparación sigue disponible de forma gratuita. Un visitante puede comparar y recibe una invitación a iniciar sesión al intentar usar IA, seguir, comentar o calificar.
 
@@ -596,7 +587,6 @@ La tabla identifica las dependencias y decisiones que afectan la estimación y l
 | HU-03 | Pequeña | Son 8 secciones | Si se retrasa, dividir en 2 historias |
 | HU-28 a HU-31 | Estimable | Dependen de la selección de tiendas de droguería y cuidado facial | Seleccionar las tiendas antes de estimar |
 | HU-32 a HU-34 | Estimable | Dependen de la prueba de datos de repuestos (DP-31) y del caso sin referencia (DP-28) | Hacer la prueba de datos y resolver DP-28 antes de estimar |
-| HU-35 | Independiente | Se construye sobre la búsqueda paginada de HU-06b | Implementar después de HU-06b |
 | HU-36 | Estimable | Faltan la duración de la ventana y qué se muestra de un precio vencido; necesita el scraper diario automático | Decidir DP-38 antes de estimar |
 | HU-37 a HU-40 | Independiente | Comparten el cliente y el chat temporal. Droguería depende del dato verificable de venta bajo fórmula | Acordar interfaz móvil y fuente de clasificación |
 | HU-41 a HU-43 | Estimable | Dependen de la elección de pasarela y del modelo de cuotas | Resolver HT-22 y HT-23 |
@@ -607,7 +597,7 @@ La tabla identifica las dependencias y decisiones que afectan la estimación y l
 | Dimensión | Estado |
 | --- | --- |
 | Específico | Cumple: cada criterio nombra rol, acción y resultado |
-| Medible | Cumple: usa límites y resultados comprobables, incluidos 20 consultas y 10 recetas al mes en cupos independientes, 200 caracteres por mensaje completo y 5 seguimientos para el plan Gratuito |
+| Medible | Cumple: usa límites y resultados comprobables, incluidos 20 consultas y 10 recetas al mes en cupos independientes, 200 caracteres por mensaje nuevo y 5 seguimientos para el plan Gratuito |
 | Alcanzable | HU-21 y HU-23 dependen del scraper programado y del correo. Las nuevas historias tienen dependencias abiertas de pasarela, cuotas, clasificación y métricas |
 | Relevante | Cumple: cada historia lleva su objetivo (OB) |
 | Temporal | Débil: cada historia tiene fase, pero no fecha; falta fijar la fecha de entrega de cada fase |
@@ -651,7 +641,7 @@ La tabla identifica las dependencias y decisiones que afectan la estimación y l
 | RN-33 | Restricción | El servicio de IA de droguería excluye antes de enviar al modelo los productos que requieren fórmula médica. El filtro es independiente del prompt y de la configuración del scraper. Toda respuesta de droguería advierte que el asistente no sustituye el diagnóstico, la prescripción ni la orientación de un profesional de la salud. | Definida. Fuente de clasificación pendiente (DP-56) |
 | RN-34 | Restricción | El dominio Repuestos se limita a piezas de automóviles. Los repuestos de motocicletas quedan excluidos en el alcance actual. | Definida |
 | RN-35 | Acceso | Buscar y comparar precios es gratuito para visitantes y consumidores de cualquier plan. Las funciones de IA, seguimiento y registro de opiniones se rigen por RN-07. | Definida |
-| RN-36 | Cuotas | El plan Gratuito permite hasta 20 consultas de IA por cuenta al mes, 200 caracteres por mensaje completo y 5 productos seguidos simultáneamente. Las recetas disponen de una cuota independiente de 10 por cuenta al mes. El límite de 200 se aplica al texto completo, incluida la lista o el historial que se envíe. Toda acción que exceda un tope se bloquea y ofrece pasar a Premium. Ambos contadores de IA se reinician mensualmente y se conservan al cambiar de sección, cerrar el chat o recargar. | Topes gratuitos y reinicio mensual definidos. Topes Premium pendientes (DP-52) |
+| RN-36 | Cuotas | El plan Gratuito permite hasta 20 consultas de IA por cuenta al mes, 200 caracteres por mensaje nuevo (puntos de código Unicode, tras recortar espacios; el historial enviado no cuenta) y 5 productos seguidos simultáneamente. Las recetas disponen de una cuota independiente de 10 por cuenta al mes. Toda acción que exceda un tope se bloquea y ofrece pasar a Premium. Los contadores de IA se reinician mensualmente y se conservan al cambiar de sección, cerrar el chat o recargar. El historial enviado al modelo se acota en el servidor (DP-59). | Topes gratuitos y reinicio mensual definidos. Topes Premium pendientes (DP-52). |
 | RN-37 | Suscripción | El pago por la pasarela externa cubre el acceso a funciones Premium de PreciosCo. La cuenta adquiere los límites ampliados cuando el backend valida la confirmación del pago correspondiente. La compra de productos, los pagos a tiendas y los domicilios quedan excluidos. | Definida |
 
 ## 7. Requisitos funcionales
@@ -673,8 +663,8 @@ Los requisitos se agrupan por módulo y conservan su numeración. DEBE indica ob
 
 | ID | Nombre | Actor | Fase | Requisito |
 | --- | --- | --- | --- | --- |
-| RF05 | Buscar productos | ACT-01, 02 | 1 | El sistema DEBE permitir buscar productos por nombre, marca o categoría, y los repuestos también por su referencia o código del fabricante. |
-| RF06 | Filtrar resultados | ACT-01, 02 | 1 | El sistema DEBE filtrar por precio, establecimiento, marca y categoría. Con una sección seleccionada, las opciones de categoría y tienda DEBEN limitarse a esa sección; cambiarla limpia filtros incompatibles y reinicia la página. |
+| RF05 | Buscar productos | ACT-01, 02 | 1 | El sistema DEBE permitir buscar productos por nombre o categoría, y los repuestos también por su referencia o código del fabricante. |
+| RF06 | Filtrar resultados | ACT-01, 02 | 1 | El sistema DEBE filtrar por precio, establecimiento y categoría. Con una sección seleccionada, las opciones de categoría y tienda DEBEN limitarse a esa sección; cambiarla limpia filtros incompatibles y reinicia la página. |
 | RF07 | Comparar precios | ACT-01, 02 | 1 | El sistema DEBE mostrar, para un producto, el precio registrado en cada establecimiento donde esté disponible. |
 | RF08 | Identificar mejor opción | ACT-01, 02 | 1 | El sistema DEBE resaltar el establecimiento con el menor precio registrado más reciente del producto consultado. |
 | RF09 | Ordenar resultados | ACT-01, 02 | 1 | El comparador DEBE mostrar los precios de un producto de menor a mayor. La búsqueda DEBE ordenar productos por porcentaje de ahorro, con desempate por nombre e ID (DP-36, DP-39); no exige un selector de orden en la interfaz. |
@@ -733,7 +723,7 @@ Origen: exigencia de Programación Web integrada a la planificación del Sprint 
 
 | ID | Nombre | Actor | Fase | Requisito |
 | --- | --- | --- | --- | --- |
-| RF60 | Validar límites gratuitos de IA | ACT-02 | 4 · Sprint 4 | El backend DEBE permitir hasta 20 consultas de IA por cuenta al mes, con un máximo de 200 puntos de código Unicode por mensaje completo, incluida la lista o el historial que se envíe, tras recortar los espacios de los extremos. Las recetas (RF30) DEBEN usar un contador propio de 10 al mes, independiente del de consultas que utiliza la recomendación de compra (RF29). Ambos contadores DEBEN reiniciarse mensualmente. Ante un intento que exceda cualquiera de esos límites, DEBE bloquear la consulta y ofrecer Premium. |
+| RF60 | Validar límites gratuitos de IA | ACT-02 | 4 · Sprint 4 | El backend DEBE permitir hasta 20 consultas de IA por cuenta al mes. El mensaje nuevo DEBE tener un máximo de 200 puntos de código Unicode en plan Gratuito, tras recortar los espacios de los extremos; el historial enviado no se cuenta. Ante un mensaje que exceda ese tope, DEBE rechazarlo con HTTP 400 y código MESSAGE_TOO_LONG_FREE_PLAN, sin consumir cuota. Las recetas (RF30) DEBEN usar un contador propio de 10 al mes, independiente del de consultas. Ambos contadores DEBEN reiniciarse mensualmente. Ante cualquier intento que exceda un tope de cuota, DEBE bloquear la consulta y ofrecer Premium. |
 | RF61 | Validar el límite gratuito de seguimiento | ACT-02 | 4 · Sprint 4 | El backend DEBE permitir hasta 5 productos seguidos simultáneamente en el plan Gratuito. Ante un intento de exceder el tope, DEBE bloquear el nuevo seguimiento y ofrecer Premium. |
 | RF62 | Adquirir Premium | ACT-02, ACT-10 | 4 · Sprint 4 | El sistema DEBE permitir iniciar el pago de la suscripción mediante una pasarela externa, comprobar la confirmación en el backend y activar los límites ampliados de Premium solo para la cuenta correspondiente. La integración del sprint usa el entorno de prueba. |
 | RF64 | Consultar plan, límites y consumo | ACT-02 | 4 · Sprint 4 | El sistema DEBE mostrar al consumidor el plan vigente, sus topes de IA y seguimiento y el consumo de las cuotas aplicables. |
@@ -785,7 +775,7 @@ Los requisitos de calidad definen cómo funciona el sistema. Las pruebas y la do
 | RNF05 | Mantenibilidad | El sistema DEBE permitir agregar fases de forma modular sobre la misma arquitectura base. | Una fase nueva no obliga a reescribir las anteriores |
 | RNF06 | Calidad de datos | Las fuentes y evidencias de precios DEBEN ser identificables y revisables, respetando las restricciones de la integración. | Conservar tienda, URL cuando exista, fecha, código/SKU y evidencia de equivalencias o conflictos; un checksum o nombre de imagen no prueba la identidad física ni un acuerdo oficial con la tienda |
 | RNF07 | Seguridad | El sistema DEBE firmar los tokens de sesión con una clave secreta de al menos 32 bytes y hacerlos vencer a las 24 horas. | La aplicación no arranca con una clave menor; un token vencido se rechaza |
-| RNF08 | Robustez de la API | Los errores reales DEBEN conservar código y JSON uniforme mientras la conexión sea utilizable; una desconexión reconocida del cliente no debe provocar otra respuesta ni un falso error interno. | Verificar 400/401/403/404/409 y 500 real; una cancelación reconocida deja registro DEBUG sin stack trace y no oculta fallos de aplicación, base o API externa |
+| RNF08 | Robustez de la API | Los errores reales DEBEN conservar código y JSON uniforme mientras la conexión sea utilizable; una desconexión reconocida del cliente no debe provocar otra respuesta ni un falso error interno. | Verificar 400/401/403/404/409 y 500 real; una cancelación reconocida deja registro DEBUG sin stack trace y no oculta fallos de aplicación, base o API externa. Excepción documentada en DP-58: 400 MESSAGE_TOO_LONG_FREE_PLAN por límite de plan. |
 | RNF09 | Seguridad | El sistema DEBE mostrar los textos escritos por usuarios (comentarios y reportes) como texto plano, sin interpretarlos como HTML. | Un comentario con una etiqueta de script se ve literal |
 | RNF10 | Rendimiento | La búsqueda de productos y la comparación de precios DEBEN responder en menos de 3 segundos\* en el 95% de las consultas, con hasta 20 usuarios concurrentes\*. | En 30 consultas consecutivas sobre la plataforma publicada, al menos 29 responden en menos de 3 s |
 | RNF13 | Privacidad | PreciosCo DEBE mantener el historial del chat en memoria durante su uso y evitar su persistencia en almacenamiento local, base de datos o registros de aplicación. El contador de consultas se conserva por cuenta, separado del historial. | Cerrar o recargar deja el chat vacío. No aparecen mensajes en medios persistentes de PreciosCo y el contador sigue reflejando el uso previo |
@@ -846,7 +836,6 @@ Las matrices conectan los objetivos con los procesos, reglas, requisitos e histo
 | HU-32 Comparar un repuesto por su referencia | RF55 | RN-02, RN-32, RN-34 | OB-04 |
 | HU-33 Buscar un repuesto por su referencia | RF05, RF55 | RN-05, RN-32, RN-34 | OB-01, OB-04 |
 | HU-34 Explorar la sección de repuestos | RF11, RF55 | RN-05, RN-34 | OB-04 |
-| HU-35 Filtrar por marca | RF06 | RN-05 | OB-01, OB-02 |
 | HU-36 Vigencia del precio | RF07, RF08, RF10 | RN-01, RN-04 | OB-02, OB-03 |
 | HU-37 Recomendar dónde comprar una lista | RF29, RF59 | RN-07, RN-18 | OB-01, OB-02, OB-07 |
 | HU-38 Sugerir recetas con productos del catálogo | RF30, RF59 | RN-07, RN-18 | OB-01, OB-02 |
@@ -914,7 +903,7 @@ Cada requisito se verifica con un criterio de «pasa si…»; los valores con as
 | RF02 | OB-01, OB-05 | RN-09, RN-10 | Credenciales válidas acceden y una cuenta bloqueada no |
 | RF03 | OB-01, OB-05 | RN-08 | Llega el enlace y deja de servir a los 30 minutos\* |
 | RF04 | OB-01, OB-05 | — | El nombre nuevo aparece en el perfil |
-| RF05 | OB-01, OB-02 | RN-05 | Todo resultado coincide con el nombre, la marca o la categoría buscados; una referencia de repuesto escrita con o sin guiones devuelve el repuesto con esa referencia |
+| RF05 | OB-01, OB-02 | RN-05 | Todo resultado coincide con el nombre o la categoría de la consulta; una referencia de repuesto escrita con o sin guiones devuelve el repuesto con esa referencia |
 | RF06 | OB-01, OB-02 | RN-05 | Filtrar por Éxito y precio máximo deja solo esos productos; un producto barato en otra tienda pero caro en Éxito no aparece; un mínimo mayor que el máximo responde 400 |
 | RF07 | OB-01, OB-02 | RN-02, RN-04 | Un producto vendido en 3 tiendas muestra los 3 precios |
 | RF08 | OB-02 | RN-03 | Se resalta la tienda de menor precio más reciente |
@@ -969,7 +958,7 @@ Cada requisito se verifica con un criterio de «pasa si…»; los valores con as
 | RF57 | OB-01 | RN-01 | Un precio con página registrada muestra el enlace y abre la página del producto en la tienda; un precio sin página registrada no muestra enlace |
 | RF58 | OB-04 | RN-02, RN-05 | Un producto de cuidado facial vendido en dos tiendas muestra los dos precios en la comparación |
 | RF59 | OB-01, OB-02, OB-04, OB-07 | RN-07 | Cada avatar abre el chat de su sección al consumidor con sesión. En móvil se accede desde un único botón flotante. Cerrar o recargar borra el historial y un visitante recibe una invitación a iniciar sesión |
-| RF60 | OB-07 | RN-07, RN-35, RN-36 | Con plan Gratuito se acepta la vigésima consulta del mes y se bloquea la vigésima primera. Se admite la décima receta y se bloquea la undécima. Agotar uno de los cupos permite seguir usando el saldo del otro. Una lista completa de 200 caracteres se acepta y una de 201 se bloquea aunque cada artículo sea más corto. Cambiar de sección o reabrir el chat no restaura la cuota. El reinicio mensual habilita de nuevo las 20 consultas y las 10 recetas |
+| RF60 | OB-07 | RN-07, RN-35, RN-36 | Con plan Gratuito se acepta la vigésima consulta del mes y se bloquea la vigésima primera. Se admite la décima receta y se bloquea la undécima. Un mensaje nuevo de 200 caracteres se acepta y uno de 201 se rechaza con 400 MESSAGE_TOO_LONG_FREE_PLAN, aunque el historial enviado sea largo. El rechazo por longitud no consume cuota. Cambiar de sección o reabrir el chat no restaura la cuota. El reinicio mensual habilita de nuevo las 20 consultas y las 10 recetas. |
 | RF61 | OB-07 | RN-07, RN-35, RN-36 | Se acepta el quinto producto seguido y se bloquea el sexto. Retirar un seguimiento libera un cupo. Comparar precios sigue disponible |
 | RF62 | OB-07 | RN-07, RN-37, RN-36 | Una confirmación válida de prueba activa Premium y amplía topes; una confirmación duplicada no duplica la activación, y un pago pendiente, fallido o sin confirmación mantiene el plan anterior |
 | RF63 | OB-04 | RN-17, RN-18, RN-33 | Ante una consulta por un medicamento bajo fórmula, el servicio lo excluye antes de enviar productos al modelo aunque esté en el catálogo o el scraper no lo excluya. El aviso se muestra también cuando no hay recomendaciones |
@@ -999,7 +988,7 @@ Este registro reúne acuerdos definidos y decisiones que conservan un valor prov
 | DP-08 | Seguir productos solo para el rol USER | Sí | RN-07, RF23 |
 | DP-09 | Producto de proveedor visible de inmediato (RN-20): ¿se muestra una etiqueta «en revisión»? | No. Riesgo: precios erróneos visibles hasta la revisión; se mitiga con proveedor aprobado (RN-19) y con fuente y fecha obligatorias (RN-01) | RF35, RF42 |
 | DP-10 | Evidencia de una fuente verificable | Criterio operativo definido: fuente pública permitida para la integración, tienda/fecha/URL y evidencia de identidad/presentación. Un acuerdo contractual u oficial no se presume por acceder a una API pública | RNF06, RF51 |
-| DP-11 | Marca en RF05, RF06, RF35 y RF43 | Se integra al modelo (tabla `brands`, Sprint 2); la búsqueda y el filtro por marca se habilitan cuando esté en `main` | RF05, RF06, RF35, RF43 |
+| DP-11 | Marca en el catálogo | Se integra al modelo (tabla `brands`, Sprint 2) para publicar productos y gestionar el catálogo | RF35, RF43 |
 | DP-12 | Fase de RF03 y RF04 | Fase 2 (Sprint 2, épica Cuenta de usuario) | RF03, RF04 |
 | DP-13 | La Fase 6 incluye «aplicación móvil» y el alcance excluye la app móvil nativa | Aclarar si es web adaptable o nativa | Fase 6 |
 | DP-14 | Valores de RNF10 (3 segundos, 20 usuarios) | Propuestos; validar con una prueba de carga | RNF10 |
@@ -1046,6 +1035,9 @@ Este registro reúne acuerdos definidos y decisiones que conservan un valor prov
 | DP-55 | Operación ampliada del panel | Quedan en backlog planes, captura, equivalencias, comentarios/reportes y gestión de seguimientos/calificaciones. La carga manual de precios desde el panel queda por definir | RF45, RF69 a RF72 |
 | DP-56 | Evidencia para la restricción de droguería | Definir la fuente de clasificación de medicamentos sujetos a fórmula. Aplicar la exclusión en el servicio de IA con independencia del prompt y del scraper | RF31, RF63, RN-33 |
 | DP-57 | Selección de cuidado facial | Cutis, Medipiel y BellaPiel. Farmatodo–Cuidado facial, Ánimus Lab y Botanikalia fueron propuestas que nunca se implementaron. La selección está confirmada sin tarea adicional de verificación en el Sprint 4 | RF51, RF58, RNF06 |
+| DP-58 | Código de bloqueo por longitud en plan Gratuito | 400 con code MESSAGE_TOO_LONG_FREE_PLAN. Se adopta para que el frontend lo distinga de otras validaciones. Excepción a RNF08, porque es un bloqueo de plan y no un dato inválido. | RF60, RNF08, HU-43 |
+| DP-59 | Medición del tope y límite del historial | El tope de 200 se mide sobre el mensaje nuevo, sin historial. El historial enviado se acota en el servidor con `app.ai-chat.max-history-messages` (`AI_CHAT_MAX_HISTORY_MESSAGES`, valor confirmado: 10 últimos turnos). | RN-36, RF60, HU-41, HU-43 |
+| DP-60 | Distinción de cuota | CONSULTA o RECETA en `quotaType` | RF60, HU-43 |
 
 ### Anexo C. Criterios de aceptación de la ingesta y la navegación
 

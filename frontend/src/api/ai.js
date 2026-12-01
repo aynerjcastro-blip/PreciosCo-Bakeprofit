@@ -1,4 +1,4 @@
-import { API_ORIGIN } from './http';
+import { API_ORIGIN, responseError } from './http';
 import { invalidateAccountPlan } from './accountPlan';
 import { getToken } from '../utils/auth-helper';
 
@@ -63,10 +63,7 @@ async function requestAiStream(path, payload, onChunk) {
 
     if (!res.ok) {
         const body = await res.json().catch(() => null);
-        const error = new Error(body?.message ?? body?.error ?? 'Error en el chat de IA');
-        error.status = res.status;
-        error.code = body?.code;
-        throw error;
+        throw responseError(res, body, 'Error en el chat de IA', true);
     }
 
     // Leer el stream SSE como texto
@@ -143,10 +140,7 @@ async function requestAiMessage(payload) {
 
     if (!res.ok) {
         const body = await res.json().catch(() => null);
-        const error = new Error(body?.message ?? body?.error ?? 'Error en el chat de IA');
-        error.status = res.status;
-        error.code = body?.code;
-        throw error;
+        throw responseError(res, body, 'Error en el chat de IA', true);
     }
     return res.json();
 }

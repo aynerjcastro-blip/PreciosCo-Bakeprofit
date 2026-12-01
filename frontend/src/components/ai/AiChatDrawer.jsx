@@ -1,7 +1,11 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { getAccountPlan } from '../../api/accountPlan';
+import { trimAiMessage } from '../../api/http';
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { Link } from 'react-router-dom';
 import { streamAiMessage, streamAiRecipe, streamAiFacial, fetchAiQuota } from '../../api/ai';
 import s from '@/components/ai/AiChatDrawer.module.css';
+import planStyles from '../../pages/AccountPlan.module.css';
 import {
     SuperAvatar,
     DrogueriaAvatar,
@@ -148,7 +152,8 @@ export default function AiChatDrawer({ section, onClose }) {
     /** 'chat' = consulta de precios · 'recipe' = receta (solo supermercados) */
     const [mode, setMode] = useState('chat');
     const [closing, setClosing] = useState(false);
-    const bottomRef = useRef(null);
+    const chatBodyRef = useRef(null);
+    const followsLatestRef = useRef(true);
     const timerRef = useRef(null);
     const formRef = useRef(null);
     const inputRef = useRef(null);
@@ -158,6 +163,15 @@ export default function AiChatDrawer({ section, onClose }) {
 
     // ── Estado de cuota ──
     const [quota, setQuota] = useState(null);
+    const [maxMessageChars, setMaxMessageChars] = useState(null);
+    const messageLength = [...trimAiMessage(input)].length;
+    const messageTooLong = maxMessageChars !== null && messageLength > maxMessageChars;
+
+    useEffect(() => {
+        const controller = new AbortController();
+        getAccountPlan(controller.signal).then(plan => setMaxMessageChars(plan.maxMessageChars)).catch(() => {});
+        return () => controller.abort();
+    }, []);
 
     // ── Cargar cuota al montar el componente ──
     useEffect(() => {
@@ -174,9 +188,16 @@ export default function AiChatDrawer({ section, onClose }) {
     }, [messages, storageKey]);
 
     // ── Auto-scroll al último mensaje ──
-    useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages, loading, streamingText]);
+    useLayoutEffect(() => {
+        const body = chatBodyRef.current;
+        if (body && followsLatestRef.current) {
+            body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+        }
+    }, [messages, loading, streamingText, dynamicSuggestions, error]);
+
+    function handleChatScroll({ currentTarget: body }) {
+        followsLatestRef.current = body.scrollHeight - body.scrollTop - body.clientHeight <= 32;
+    }
 
     // ── Timer: cuenta mientras loading === true ──
     useEffect(() => {
@@ -253,7 +274,8 @@ export default function AiChatDrawer({ section, onClose }) {
     // ── Enviar mensaje (con streaming) ──
     async function handleSend(e) {
         e.preventDefault();
-        const text = input.trim();
+        const text = trimAiMessage(input);
+        if (messageTooLong) return;
         if (!text || loading) return;
 
         const asRecipe = recipeMode;
@@ -324,7 +346,10 @@ export default function AiChatDrawer({ section, onClose }) {
                 setQuota(prev => ({ ...prev, queriesUsed: done.queriesUsed, queriesLimit: done.queriesLimit, plan: done.plan }));
             }
         } catch (err) {
-            if (err.status === 429 && err.code === 'AI_QUOTA_EXCEEDED') {
+            if (err.code === 'MESSAGE_TOO_LONG_FREE_PLAN' || err.code === 'RATE_LIMITED') {
+                setInput(input);
+                setMessages(prev => prev.filter(message => message !== userMsg));
+            } else if (err.code === 'AI_QUOTA_EXCEEDED') {
                 setError(err.message || (asRecipe
                     ? 'Has alcanzado tu límite de recetas este mes.'
                     : 'Has alcanzado tu límite de consultas este mes. Actualiza a Premium para consultas ilimitadas.'));
@@ -373,6 +398,10 @@ export default function AiChatDrawer({ section, onClose }) {
         >
             <aside
                 className={`${s.drawer} ${closing ? s.drawerClosing : ''}`}
+                style={{
+                    '--chat-action-bg': cfg.color,
+                    '--chat-action-text': section === 'supermercados' ? '#301900' : '#fff',
+                }}
                 onClick={e => e.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
@@ -427,7 +456,7 @@ export default function AiChatDrawer({ section, onClose }) {
                 )}
 
                 {/* ── Cuerpo ── */}
-                <div className={s.body}>
+                <div className={s.body} ref={chatBodyRef} onScroll={handleChatScroll}>
 
                     {/* Welcome + chips */}
                     {messages.length === 0 && !loading && (
@@ -542,7 +571,6 @@ export default function AiChatDrawer({ section, onClose }) {
                             <AlertIcon /> {error}
                         </p>
                     )}
-                    <div ref={bottomRef} />
                 </div>
 
                 {/* ── Input ── */}
@@ -559,14 +587,29 @@ export default function AiChatDrawer({ section, onClose }) {
                                 ? '¿Qué plato quieres preparar?'
                                 : `Pregúntale a ${cfg.label}...`}
                         disabled={loading || isQuotaExhausted()}
-                        maxLength={500}
+
                         autoFocus
                     />
                     <button className={s.send} type="submit"
-                        disabled={loading || !input.trim() || isQuotaExhausted()}>
+                        disabled={loading || !messageLength || messageTooLong || isQuotaExhausted()}>
                         Enviar
                     </button>
                 </form>
+                {(maxMessageChars !== null || isQuotaExhausted()) && (
+                    <div className={s.planLimits}>
+                        {maxMessageChars !== null && (
+                            <p aria-live="polite">{messageLength} / {maxMessageChars} caracteres</p>
+                        )}
+                        {(messageTooLong || isQuotaExhausted()) && (
+                            <Link
+                                to="/premium"
+                                className={planStyles.upgrade}
+                            >
+                                Suscribirme a Premium
+                            </Link>
+                        )}
+                    </div>
+                )}
             </aside>
         </div>
     );

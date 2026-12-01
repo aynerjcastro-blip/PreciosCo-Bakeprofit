@@ -67,7 +67,7 @@ class PharmacyChatServiceTest {
         loader = new CatalogContextLoader(
                 categoryRepository, productRepository, priceRepository, filter, Duration.ofMinutes(30));
         service = new AiChatService(loader, geminiClient, quotaService,
-                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class), new AiRequestMessages(200));
+                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class), new AiRequestMessages(200, 10));
 
         user = new User();
         user.setId(7L);
