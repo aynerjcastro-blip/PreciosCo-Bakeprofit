@@ -68,6 +68,13 @@ public final class UserSpecifications {
         return (user, query, cb) -> cb.equal(user.get(PLAN), plan);
     }
 
+    /** Registrado en [from, to): desde {@code from} inclusive hasta antes de {@code to}. */
+    public static Specification<User> registeredBetween(java.time.LocalDateTime from, java.time.LocalDateTime to) {
+        return (user, query, cb) -> cb.and(
+                cb.greaterThanOrEqualTo(user.get("registrationDate"), from),
+                cb.lessThan(user.get("registrationDate"), to));
+    }
+
     /**
      * Cada palabra está en el nombre o en el correo, en cualquier orden, sin distinguir tildes
      * ni mayúsculas: "perez" encuentra "Ana Pérez" y "ana gmail" encuentra a ana@gmail.com.

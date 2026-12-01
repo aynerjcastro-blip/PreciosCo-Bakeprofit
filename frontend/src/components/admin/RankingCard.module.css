@@ -91,9 +91,42 @@
 
 .name {
     overflow: hidden;
+    color: var(--text-primary);
     font-weight: 700;
+    text-decoration: none;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* El nombre lleva al historial de precios del producto (HT-27) */
+.name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.name:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.nameIcon {
+    margin-left: 6px;
+    vertical-align: -2px;
+    color: var(--text-muted);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.name:hover .nameIcon,
+.name:focus-visible .nameIcon {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nameIcon {
+        transition: none;
+    }
 }
 
 .detail {

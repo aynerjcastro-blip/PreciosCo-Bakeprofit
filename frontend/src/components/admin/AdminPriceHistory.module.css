@@ -1,0 +1,261 @@
+/* Historial de precios (HT-27). Solo tokens del sistema de diseño. */
+
+.picker {
+    position: relative;
+    max-width: 32rem;
+    margin-bottom: 20px;
+}
+
+.label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.picker input {
+    width: 100%;
+}
+
+.hint {
+    margin: 6px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.results {
+    position: absolute;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    margin: 4px 0 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-soft);
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.result {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    text-align: left;
+    font: inherit;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.result:hover,
+.result:focus-visible {
+    background: var(--border-color);
+    outline: none;
+}
+
+.resultName {
+    font-weight: 600;
+}
+
+.resultMeta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.empty {
+    color: var(--text-muted);
+}
+
+.cardHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.product {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.productMeta {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.ranges {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--border-color);
+}
+
+.range {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.range:disabled {
+    cursor: wait;
+}
+
+.rangeActive {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.range:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.note {
+    margin: 8px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.tableTitle {
+    margin: 24px 0 8px;
+    font-size: 1rem;
+}
+
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.storeCell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.storeCell a {
+    color: var(--text-primary);
+}
+
+.swatch {
+    display: inline-block;
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.source {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* ---------- Rediseño: tarjetas por bloque ---------- */
+.productCard {
+    margin-bottom: 20px;
+}
+
+.productCard .cardHeader {
+    align-items: center;
+    margin: 0;
+    padding: 18px 20px;
+}
+
+.productHead {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.productIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    color: var(--color-primary);
+}
+
+.section {
+    margin-bottom: 20px;
+    padding: 20px;
+}
+
+.section:last-child {
+    margin-bottom: 0;
+}
+
+.sectionHintGap {
+    margin-bottom: 16px;
+}
+
+/* Accesos rápidos de la pantalla inicial */
+.quickPicks {
+    margin-top: 12px;
+}
+
+.quickTitle {
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chip {
+    max-width: 280px;
+    padding: 8px 14px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.chip:hover {
+    border-color: var(--color-primary);
+}
+
+.chip:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}

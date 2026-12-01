@@ -25,6 +25,8 @@ import com.comprasco.bakeprofit.catalogadmin.dto.RelationCount;
 import com.comprasco.bakeprofit.catalogadmin.repository.AdminCatalogSearchRepository;
 import com.comprasco.bakeprofit.catalogadmin.repository.AdminCatalogSpecifications;
 import com.comprasco.bakeprofit.catalogadmin.repository.CatalogRelationsRepository;
+import com.comprasco.bakeprofit.price.dto.ProductImage;
+import com.comprasco.bakeprofit.price.repository.PriceRepository;
 import com.comprasco.bakeprofit.store.entity.Store;
 
 /**
@@ -45,10 +47,13 @@ public class AdminCatalogSearchService {
 
     private final AdminCatalogSearchRepository search;
     private final CatalogRelationsRepository relations;
+    private final PriceRepository prices;
 
-    public AdminCatalogSearchService(AdminCatalogSearchRepository search, CatalogRelationsRepository relations) {
+    public AdminCatalogSearchService(AdminCatalogSearchRepository search, CatalogRelationsRepository relations,
+            PriceRepository prices) {
         this.search = search;
         this.relations = relations;
+        this.prices = prices;
     }
 
     public PagedModel<AdminCategoryResponse> categories(AdminCategorySearchCriteria criteria, int page, int size) {
@@ -67,9 +72,26 @@ public class AdminCatalogSearchService {
 
     public PagedModel<AdminProductResponse> products(AdminProductSearchCriteria criteria, int page, int size) {
         Page<Product> found = search.products(AdminCatalogSpecifications.matching(criteria), pageable(page, size));
-        Map<Long, List<RelationCount>> counts = relations.relationsOfProducts(ids(found, Product::getId));
+        Collection<Long> productIds = ids(found, Product::getId);
+        Map<Long, List<RelationCount>> counts = relations.relationsOfProducts(productIds);
+        Map<Long, String> images = imagesOf(productIds);
         return new PagedModel<>(found.map(product -> AdminProductResponse.from(
-                product, counts.getOrDefault(product.getId(), List.of()))));
+                product, counts.getOrDefault(product.getId(), List.of())).withImageUrl(images.get(product.getId()))));
+    }
+
+    /**
+     * Foto de cada producto de la página en una sola consulta: la del precio vigente más barato que
+     * tenga foto (la consulta viene ordenada por precio, así que gana la primera).
+     */
+    private Map<Long, String> imagesOf(Collection<Long> productIds) {
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> images = new java.util.HashMap<>();
+        for (ProductImage image : prices.findCurrentImagesByProductIds(productIds)) {
+            images.putIfAbsent(image.productId(), image.imageUrl());
+        }
+        return images;
     }
 
     /** La página mínima es 0 y un tamaño fuera de rango se ajusta entre 1 y {@link #MAX_PAGE_SIZE}. */

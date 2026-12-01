@@ -1,0 +1,49 @@
+/* Selector segmentado (periodo / rango). Solo tokens: claro y oscuro. */
+
+.group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-main);
+}
+
+.option {
+    padding: 7px 16px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.option:hover:not(:disabled):not(.active) {
+    color: var(--text-primary);
+}
+
+.active {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.option:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 1px;
+}
+
+.option:disabled {
+    cursor: wait;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .option {
+        transition: none;
+    }
+}

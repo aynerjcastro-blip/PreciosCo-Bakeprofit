@@ -112,9 +112,27 @@ public interface PriceRepository extends JpaRepository<Price, Long> {
      * URL, en UNA sola consulta (contexto del asistente de IA). Mismo criterio
      * de vigencia que {@link #findCurrentOffersByProductIds}.
      */
+    /**
+     * Periodos de precio de un producto que siguen vigentes o se vieron desde {@code since}, en todas
+     * las tiendas (activas o no), en orden por tienda y por fecha (HT-27). Un periodo que empezó antes
+     * de {@code since} se incluye si se vio después: la gráfica lo recorta al rango.
+     */
+    @Query("""
+                SELECT new com.comprasco.bakeprofit.price.dto.PriceHistoryRow(
+                    p.id, s.id, s.name, s.active, p.value, p.registrationDate, p.lastSeenAt,
+                    p.source, p.productUrl)
+                FROM Price p
+                JOIN p.store s
+                WHERE p.product.id = :productId
+                  AND p.lastSeenAt >= :since
+                ORDER BY s.name, s.id, p.registrationDate, p.id
+            """)
+    List<com.comprasco.bakeprofit.price.dto.PriceHistoryRow> findHistoryByProductId(
+            @Param("productId") Long productId, @Param("since") java.time.LocalDateTime since);
+
     @Query("""
                 SELECT new com.comprasco.bakeprofit.price.dto.CatalogOfferRow(
-                    pr.id, pr.name, pr.unit, b.name, s.name, p.value, p.productUrl, pr.requiresPrescription)
+                    pr.id, pr.name, pr.unit, b.name, s.name, p.value, p.productUrl)
                 FROM Price p
                 JOIN p.product pr
                 LEFT JOIN pr.brand b

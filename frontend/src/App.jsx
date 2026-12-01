@@ -36,6 +36,8 @@ function ProfileEntry() {
 
 // La gráfica (recharts) pesa bastante: se descarga solo cuando el administrador abre las métricas
 const AdminMetrics = lazy(() => import('./pages/AdminMetrics'));
+// Historial de precios (HT-27): también usa recharts, se carga solo al abrirlo
+const AdminPriceHistory = lazy(() => import('./pages/AdminPriceHistory'));
 
 export default function App() {
   return (
@@ -83,6 +85,14 @@ export default function App() {
                 />
                 <Route path="rankings" element={<AdminRankings />} />
                 <Route path="catalogo" element={<AdminCatalog />} />
+                <Route
+                  path="precios"
+                  element={(
+                    <Suspense fallback={<div className="loading-container">Cargando historial...</div>}>
+                      <AdminPriceHistory />
+                    </Suspense>
+                  )}
+                />
               </Route>
             </Route>
           </Route>

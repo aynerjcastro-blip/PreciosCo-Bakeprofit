@@ -1,0 +1,104 @@
+/* Paginación del panel. Solo tokens: claro y oscuro. */
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.summary {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary strong {
+    color: var(--text-primary);
+}
+
+.pages {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.list {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.page,
+.nav {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.page:hover:not(:disabled):not(.current),
+.nav:hover:not(:disabled) {
+    border-color: var(--text-muted);
+    background: var(--bg-main);
+}
+
+.current {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: #0F172A;
+}
+
+.page:disabled,
+.nav:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.page:focus-visible,
+.nav:focus-visible,
+.size select:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+.gap {
+    padding: 0 4px;
+}
+
+.size {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.size select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+@media (max-width: 720px) {
+    .navText,
+    .list li:not(:has(.current)) {
+        display: none;
+    }
+}

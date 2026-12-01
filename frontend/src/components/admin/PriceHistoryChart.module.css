@@ -1,0 +1,126 @@
+/* ============================================================
+   GRÁFICA DEL HISTORIAL DE PRECIOS (HT-27)
+   Paleta categórica validada (scripts de dataviz) en claro y en oscuro:
+   ocho colores en orden fijo; el modo oscuro usa sus propios tonos, no una inversión.
+   ============================================================ */
+
+:global(.viz-series) {
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #1baf7a;
+    --series-4: #eda100;
+    --series-5: #e87ba4;
+    --series-6: #008300;
+    --series-7: #6250d6;
+    --series-8: #e34948;
+}
+
+@media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"]) .viz-series) {
+        --series-1: #3987e5;
+        --series-2: #d95926;
+        --series-3: #199e70;
+        --series-4: #c98500;
+        --series-5: #d55181;
+        --series-6: #0ca30c;
+        --series-7: #9085e9;
+        --series-8: #e66767;
+    }
+}
+
+:global(:root[data-theme="dark"] .viz-series) {
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #0ca30c;
+    --series-7: #9085e9;
+    --series-8: #e66767;
+}
+
+.figure {
+    margin: 0;
+}
+
+.chart {
+    width: 100%;
+    height: 340px;
+}
+
+/* ---------- Leyenda (botones: ocultar / mostrar tienda) ---------- */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.legendItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: opacity 0.15s, border-color 0.15s;
+}
+
+.legendItem:hover {
+    border-color: var(--text-muted);
+}
+
+.legendItem:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.legendOff {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+.inactive {
+    color: var(--text-muted);
+}
+
+.swatch {
+    display: inline-block;
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+/* ---------- Tooltip ---------- */
+.tooltip {
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-soft);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+}
+
+.tooltipTitle {
+    margin: 0 0 6px;
+    font-weight: 700;
+}
+
+.tooltipRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0;
+}
+
+.tooltipStore {
+    flex: 1;
+    color: var(--text-muted);
+}

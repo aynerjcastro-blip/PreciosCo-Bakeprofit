@@ -28,16 +28,11 @@ import com.comprasco.bakeprofit.price.dto.CatalogOfferRow;
  *
  * <p>
  * Se aplica en el servicio, ANTES de enviar datos al modelo, y es independiente
- * del prompt y del scraper. Un producto se excluye si cualquiera de las dos
- * fuentes lo marca (DP-56):
+ * del prompt y del scraper. Un producto se excluye si su nombre contiene, como
+ * palabra completa y sin distinguir tildes ni mayúsculas, un principio activo de
+ * la lista de fórmula ({@code classpath:ai/rx-active-ingredients.txt} más
+ * {@code preciosco.ai.rx.extra-terms}).
  * </p>
- * <ol>
- * <li>La columna {@code products.requires_prescription}.</li>
- * <li>La lista de principios activos de fórmula
- * ({@code classpath:ai/rx-active-ingredients.txt} más
- * {@code preciosco.ai.rx.extra-terms}): el nombre del producto contiene el
- * término como palabra completa, sin distinguir tildes ni mayúsculas.</li>
- * </ol>
  */
 @Component
 public class PrescriptionFilter {
@@ -73,9 +68,9 @@ public class PrescriptionFilter {
         return terms.stream().filter(name::contains).map(String::strip).findFirst();
     }
 
-    /** ¿El producto requiere fórmula según la columna o la lista? */
+    /** ¿El producto requiere fórmula según la lista de principios activos? */
     public boolean requiresPrescription(CatalogOfferRow row) {
-        return row.flaggedAsPrescription() || matchedTerm(row.productName()).isPresent();
+        return matchedTerm(row.productName()).isPresent();
     }
 
     /**

@@ -45,6 +45,8 @@ import com.comprasco.bakeprofit.store.entity.Store;
 class AdminCatalogSearchServiceTest {
 
     @Mock
+    private com.comprasco.bakeprofit.price.repository.PriceRepository prices;
+    @Mock
     private AdminCatalogSearchRepository search;
     @Mock
     private CatalogRelationsRepository relations;
@@ -57,7 +59,7 @@ class AdminCatalogSearchServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminCatalogSearchService(search, relations);
+        service = new AdminCatalogSearchService(search, relations, prices);
 
         root = new Category();
         root.setId(1L);
@@ -139,6 +141,26 @@ class AdminCatalogSearchServiceTest {
         assertThat(page.getContent().get(0).relations()).extracting(RelationCount::describe)
                 .containsExactly("3 precios");
         assertThat(page.getContent().get(1).relations()).isEmpty();
+    }
+
+    @Test
+    void cadaProductoTraeLaFotoDelPrecioMasBaratoQueTengaFoto_ySinFotoQuedaNula() {
+        Product other = new Product();
+        other.setId(8L);
+        other.setName("Frijol");
+        other.setCategory(leaf);
+        when(search.products(any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(product, other), PageRequest.of(0, 20), 2));
+        // La consulta viene ordenada por precio: gana la primera foto de cada producto
+        when(prices.findCurrentImagesByProductIds(List.of(7L, 8L))).thenReturn(List.of(
+                new com.comprasco.bakeprofit.price.dto.ProductImage(7L, "https://tienda.example/barata.jpg"),
+                new com.comprasco.bakeprofit.price.dto.ProductImage(7L, "https://tienda.example/cara.jpg")));
+
+        PagedModel<AdminProductResponse> page = service.products(
+                AdminProductSearchCriteria.of(null, null, null, null), 0, 20);
+
+        assertThat(page.getContent().get(0).imageUrl()).isEqualTo("https://tienda.example/barata.jpg");
+        assertThat(page.getContent().get(1).imageUrl()).isNull();
     }
 
     @Test

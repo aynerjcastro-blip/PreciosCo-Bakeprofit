@@ -10,7 +10,7 @@ import com.comprasco.bakeprofit.catalog.util.Gtin;
 
 /**
  * Producto tal como lo ve el administrador en el panel (HT-26, RF67). A diferencia de la respuesta
- * pública, trae el id de la categoría y de la marca, si exige fórmula médica y la fecha de registro,
+ * pública, trae el id de la categoría y de la marca y la fecha de registro,
  * que el formulario de edición necesita; no trae precios ni ofertas. El EAN se muestra como en el
  * empaque (sin el 0 inicial del GTIN-14). En el detalle (D6) trae los conteos de sus relaciones.
  *
@@ -21,7 +21,6 @@ public record AdminProductResponse(
         String name,
         String unit,
         Boolean active,
-        Boolean requiresPrescription,
         Long categoryId,
         String categoryName,
         Long brandId,
@@ -31,7 +30,8 @@ public record AdminProductResponse(
         UnitBase unitBase,
         String manufacturerRef,
         LocalDateTime registrationDate,
-        List<RelationCount> relations) {
+        List<RelationCount> relations,
+        String imageUrl) {
 
     public AdminProductResponse {
         relations = List.copyOf(relations);
@@ -42,13 +42,21 @@ public record AdminProductResponse(
         return from(product, List.of());
     }
 
+    /**
+     * La misma fila con la foto del producto (la del precio vigente más barato que tenga foto). Solo la
+     * usa el listado del panel; el historial y el detalle no la necesitan.
+     */
+    public AdminProductResponse withImageUrl(String url) {
+        return new AdminProductResponse(id, name, unit, active, categoryId, categoryName,
+                brandId, brandName, ean, netContent, unitBase, manufacturerRef, registrationDate, relations, url);
+    }
+
     public static AdminProductResponse from(Product product, List<RelationCount> relations) {
         return new AdminProductResponse(
                 product.getId(),
                 product.getName(),
                 product.getUnit(),
                 product.getActive(),
-                product.getRequiresPrescription(),
                 product.getCategory().getId(),
                 product.getCategory().getName(),
                 product.getBrand() != null ? product.getBrand().getId() : null,
@@ -58,6 +66,7 @@ public record AdminProductResponse(
                 product.getUnitBase(),
                 product.getManufacturerRef(),
                 product.getRegistrationDate(),
-                relations);
+                relations,
+                null);
     }
 }

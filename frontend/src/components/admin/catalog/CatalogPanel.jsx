@@ -12,6 +12,9 @@ import CatalogFilters from './CatalogFilters';
 import CatalogFormDialog from './CatalogFormDialog';
 import CatalogHistoryDialog from './CatalogHistoryDialog';
 import CatalogTable from './CatalogTable';
+import QuickFilters from './QuickFilters';
+import Pagination from '@/components/admin/Pagination';
+import { PlusIcon } from '@/components/admin/AdminIcons';
 
 // Espera tras la última tecla antes de consultar, para no pedir una página por cada letra
 const SEARCH_DEBOUNCE_MS = 350;
@@ -41,6 +44,7 @@ export default function CatalogPanel({ config }) {
     const [active, setActive] = useState('');
     const [extra, setExtra] = useState({});
     const [page, setPage] = useState(0);
+    const [size, setSize] = useState(20);
     // Sube cada vez que algo cambia en el servidor para volver a pedir la lista y las opciones
     const [reloadKey, setReloadKey] = useState(0);
     // Diálogo abierto: { type: 'create' | 'edit' | 'activate' | 'deactivate' | 'delete' | 'history', item? }
@@ -48,7 +52,7 @@ export default function CatalogPanel({ config }) {
     const [notice, setNotice] = useState(null);
     const [busyId, setBusyId] = useState(null);
 
-    const { data, error, loading } = useCatalogList(config.key, { q, active, ...extra }, page, reloadKey);
+    const { data, error, loading } = useCatalogList(config.key, { q, active, ...extra, size }, page, reloadKey);
     const { options } = useCatalogOptions(config.needs, reloadKey);
     const items = data?.content ?? null;
     const pageInfo = data?.page;
@@ -120,9 +124,16 @@ export default function CatalogPanel({ config }) {
         <>
             <div className={catalogStyles.toolbar}>
                 <p className={styles.subtitle}>{config.description}</p>
-                <button type="button" className={styles.primary} onClick={() => setDialog({ type: 'create' })}>
-                    {config.newLabel}
-                </button>
+                {config.newLabel && (
+                    <button
+                        type="button"
+                        className={`${styles.primary} ${styles.withIcon}`}
+                        onClick={() => setDialog({ type: 'create' })}
+                    >
+                        <PlusIcon size={17} />
+                        {config.newLabel}
+                    </button>
+                )}
             </div>
 
             {notice && (
@@ -141,6 +152,8 @@ export default function CatalogPanel({ config }) {
                     </button>
                 </div>
             )}
+
+            <QuickFilters config={config} options={options} extra={extra} onExtra={handleExtra} />
 
             <CatalogFilters
                 config={config}
@@ -186,30 +199,20 @@ export default function CatalogPanel({ config }) {
                     />
                 )}
 
-                {pageInfo && pageInfo.totalPages > 0 && (
-                    <div className={styles.pager}>
-                        <span>
-                            Página {pageInfo.number + 1} de {pageInfo.totalPages} · {pageInfo.totalElements} {config.plural}
-                        </span>
-                        <div className={styles.pagerButtons}>
-                            <button
-                                type="button"
-                                className={styles.pagerButton}
-                                disabled={loading || pageInfo.number === 0}
-                                onClick={() => setPage(pageInfo.number - 1)}
-                            >
-                                Anterior
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.pagerButton}
-                                disabled={loading || pageInfo.number + 1 >= pageInfo.totalPages}
-                                onClick={() => setPage(pageInfo.number + 1)}
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
+                {pageInfo && (
+                    <Pagination
+                        page={pageInfo.number}
+                        totalPages={pageInfo.totalPages}
+                        totalElements={pageInfo.totalElements}
+                        size={size}
+                        noun={config.plural}
+                        disabled={loading}
+                        onPage={setPage}
+                        onSize={(value) => {
+                            setSize(value);
+                            setPage(0);
+                        }}
+                    />
                 )}
             </section>
 
