@@ -137,3 +137,22 @@ export function getClientMetrics(period = 'DAY', signal) {
 export function getProductRankings(period = 'DAYS_30', signal) {
     return request('/rankings', { base: ADMIN_METRICS, params: { period }, signal });
 }
+const ADMIN_PRICES = `${API_ORIGIN}/api/admin/prices`;
+
+/**
+ * Historial de precios de un producto por tienda (HT-27, RF44, RF68).
+ *
+ * @param {number|string} productId
+ * @param {number|null} [days] últimos N días incluido hoy; null = todo el historial
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{
+ *   productId: number, productName: string, brand: string|null, unit: string|null, category: string|null,
+ *   from: string|null, to: string, gapThresholdHours: number,
+ *   stores: {storeId: number, storeName: string, active: boolean,
+ *            periods: {priceId: number, value: number, from: string, lastSeen: string,
+ *                      source: string|null, productUrl: string|null, continuesToNext: boolean}[]}[]
+ * }>}
+ */
+export function getPriceHistory(productId, days = 90, signal) {
+    return request(`/products/${productId}/history`, { base: ADMIN_PRICES, params: { days }, signal });
+}

@@ -9,6 +9,7 @@ const SECTIONS = [
     { to: '/admin/clientes', label: 'Clientes totales' },
     { to: '/admin/metricas', label: 'Métricas de clientes' },
     { to: '/admin/rankings', label: 'Rankings de productos' },
+    { to: '/admin/precios', label: 'Historial de precios' },
 ];
 
 /**
