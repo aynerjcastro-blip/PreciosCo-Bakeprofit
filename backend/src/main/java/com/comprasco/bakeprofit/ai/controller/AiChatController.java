@@ -104,7 +104,7 @@ public class AiChatController {
         description = "Usa el cupo de consultas y devuelve la consulta reservada si falta el tipo de piel.")
     @ApiResponse(responseCode = "200", description = "Eventos SSE de la recomendación",
         content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
-    @ApiResponse(responseCode = "400", description = "Petición inválida o MESSAGE_TOO_LONG_FREE_PLAN si el mensaje nuevo supera el tope gratuito.",
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
@@ -126,7 +126,7 @@ public class AiChatController {
         description = "Devuelve la respuesta del asistente y el consumo actualizado del cupo de consultas.")
     @ApiResponse(responseCode = "200", description = "Respuesta del asistente",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = AiChatResponse.class)))
-    @ApiResponse(responseCode = "400", description = "Petición inválida o MESSAGE_TOO_LONG_FREE_PLAN si el mensaje nuevo supera el tope gratuito.",
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
@@ -146,7 +146,7 @@ public class AiChatController {
         description = "Reserva una consulta antes de abrir el stream. Los fallos posteriores se comunican en un evento SSE de error.")
     @ApiResponse(responseCode = "200", description = "Eventos SSE de la respuesta",
         content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
-    @ApiResponse(responseCode = "400", description = "Petición inválida o MESSAGE_TOO_LONG_FREE_PLAN si el mensaje nuevo supera el tope gratuito.",
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
@@ -174,7 +174,7 @@ public class AiChatController {
         description = "Cotiza la lista completa con el cupo mensual de consultas. Envía la respuesta por SSE.")
     @ApiResponse(responseCode = "200", description = "Eventos SSE de la respuesta",
         content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
-    @ApiResponse(responseCode = "400", description = "Petición inválida o MESSAGE_TOO_LONG_FREE_PLAN si el mensaje nuevo supera el tope gratuito.",
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
@@ -204,7 +204,7 @@ public class AiChatController {
         description = "Consume el cupo independiente de recetas y extrae los ingredientes antes de abrir el stream.")
     @ApiResponse(responseCode = "200", description = "Eventos SSE de la respuesta",
         content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
-    @ApiResponse(responseCode = "400", description = "Petición inválida o MESSAGE_TOO_LONG_FREE_PLAN si el mensaje nuevo supera el tope gratuito.",
+    @ApiResponse(responseCode = "400", description = "Petición inválida o mensaje completo demasiado largo para el plan Gratuito.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429", description = "AI_QUOTA_EXCEEDED al agotar el cupo mensual o RATE_LIMITED al superar la frecuencia de solicitudes por IP.",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))

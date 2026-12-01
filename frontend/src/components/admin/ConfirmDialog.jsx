@@ -3,19 +3,31 @@ import Dialog from '@/components/ui/Dialog/Dialog';
 import styles from './Admin.module.css';
 
 /**
- * Confirmación de una acción sobre un cliente (desactivar o eliminar).
+ * Confirmación de una acción sobre un registro de la administración (desactivar o eliminar).
  * `onConfirm` es asíncrona: si falla, el mensaje se muestra aquí y el diálogo sigue abierto;
  * si sale bien, la pantalla que lo abrió lo cierra.
  *
  * @param {string} title
- * @param {string} [subtitle] - normalmente el nombre del cliente
+ * @param {string} [subtitle] - normalmente el nombre del registro
  * @param {string} message - qué va a pasar
  * @param {string} confirmLabel
  * @param {boolean} [danger] - botón rojo para acciones irreversibles
+ * @param {React.ReactNode} [children] - contenido extra bajo el mensaje (por ejemplo, de qué depende el registro)
+ * @param {boolean} [confirmDisabled] - apaga el botón de confirmar (por ejemplo, mientras carga el detalle)
  * @param {function} onConfirm
  * @param {function} onClose
  */
-export default function ConfirmDialog({ title, subtitle, message, confirmLabel, danger = false, onConfirm, onClose }) {
+export default function ConfirmDialog({
+    title,
+    subtitle,
+    message,
+    confirmLabel,
+    danger = false,
+    children,
+    confirmDisabled = false,
+    onConfirm,
+    onClose,
+}) {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
 
@@ -38,6 +50,7 @@ export default function ConfirmDialog({ title, subtitle, message, confirmLabel, 
     return (
         <Dialog title={title} subtitle={subtitle} onClose={handleClose}>
             <p className={styles.dialogText}>{message}</p>
+            {children}
             {error && <div className={styles.formError} role="alert">{error}</div>}
             <div className={styles.dialogActions}>
                 <button type="button" className={styles.secondary} onClick={handleClose} disabled={submitting}>
@@ -47,7 +60,7 @@ export default function ConfirmDialog({ title, subtitle, message, confirmLabel, 
                     type="button"
                     className={danger ? styles.danger : styles.primary}
                     onClick={handleConfirm}
-                    disabled={submitting}
+                    disabled={submitting || confirmDisabled}
                 >
                     {submitting ? 'Procesando...' : confirmLabel}
                 </button>

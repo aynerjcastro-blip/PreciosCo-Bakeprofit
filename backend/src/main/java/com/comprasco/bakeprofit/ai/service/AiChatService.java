@@ -121,7 +121,7 @@ public class AiChatService {
      * Valida y prepara una cotización de lista de productos (HU-37,
      * SCRUM-324). Siempre usa la sección "supermercados".
      *
-     * @throws AiMessageTooLongException si el mensaje nuevo supera el límite del plan FREE (RF60)
+     * @throws AiMessageTooLongException si el mensaje completo supera el límite del plan FREE (RF60)
      */
     public PreparedChat prepareCotizacion(AiChatRequest request, User user) {
         List<AiMessage> messages = requestMessages.forPlan(request, user.getPlan());

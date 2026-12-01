@@ -64,14 +64,7 @@ public final class ProductSpecifications {
         if (criteria.filtersByPrice()) {
             conditions.add(hasCurrentPriceWithin(criteria.storeIds(), criteria.priceRange()));
         }
-        if (criteria.brandId() != null) {
-            conditions.add(hasBrand(criteria.brandId()));
-        }
         return Specification.allOf(conditions);
-    }
-
-    public static Specification<Product> hasBrand(Long brandId) {
-        return (product, query, cb) -> cb.equal(product.get("brand").get(ID), brandId);
     }
 
     public static Specification<Product> isActive() {

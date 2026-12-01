@@ -54,7 +54,7 @@ public class SecurityConfig {
                                 "/api/categories/**",
                                 "/api/stores/**",
                                 "/api/products/**",
-                                "/api/landing/**", "/api/brands"
+                                "/api/landing/**"
                 };
 
                 http
@@ -75,6 +75,9 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/summary")
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook/mercadopago")
+                                                .permitAll()
+                                                // HU-46 (D1): anotar la búsqueda de un producto, también sin sesión
+                                                .requestMatchers(HttpMethod.POST, "/api/metrics/search-hits/*")
                                                 .permitAll()
                                                 .anyRequest().authenticated())
                                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)

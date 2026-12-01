@@ -2,11 +2,16 @@ import { getToken } from '@/utils/auth-helper';
 import { API_ORIGIN } from './http';
 
 /*
- * Cliente de la administración (HU-44 y HU-45): /api/admin/users y /api/admin/metrics.
- * Todas las peticiones llevan el JWT de la sesión; el backend exige el rol ADMIN.
+ * Cliente de la administración (HU-44, HU-45, HU-46 y HT-26): /api/admin/users, /api/admin/metrics y
+ * /api/admin/catalog. Todas las peticiones llevan el JWT de la sesión; el backend exige el rol ADMIN.
  */
 const ADMIN_USERS = `${API_ORIGIN}/api/admin/users`;
 const ADMIN_METRICS = `${API_ORIGIN}/api/admin/metrics`;
+const ADMIN_CATALOG = `${API_ORIGIN}/api/admin/catalog`;
+
+// El backend no entrega más de 50 filas por página; las listas de opciones piden páginas hasta agotarlas
+const OPTIONS_PAGE_SIZE = 50;
+const OPTIONS_MAX_PAGES = 20;
 
 /**
  * Petición al backend con el JWT de la sesión.
@@ -118,4 +123,83 @@ export function getUserHistory(id, { page = 0, size = 20 } = {}, signal) {
  */
 export function getClientMetrics(period = 'DAY', signal) {
     return request('/clients', { base: ADMIN_METRICS, params: { period }, signal });
+}
+
+/**
+ * Rankings de productos (HU-46): los más seguidos (conteo vigente, sin periodo) y los más buscados
+ * en un periodo. El periodo solo afecta a los más buscados.
+ *
+ * @param {'DAYS_7'|'DAYS_30'|'DAYS_90'} [period] ventana de búsquedas; hoy cuenta como el último día
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{
+ *   generatedAt: string, period: string, from: string, to: string, limit: number,
+ *   mostFollowed: {position: number, productId: number, name: string, brand: string|null,
+ *                  category: string, count: number}[],
+ *   mostSearched: {position: number, productId: number, name: string, brand: string|null,
+ *                  category: string, count: number}[]
+ * }>}
+ */
+export function getProductRankings(period = 'DAYS_30', signal) {
+    return request('/rankings', { base: ADMIN_METRICS, params: { period }, signal });
+}
+
+/*
+ * Catálogo (HT-26, RF43 y RF67): un mismo cliente para las cuatro entidades. `entity` es el tramo de la
+ * ruta del backend: 'products', 'stores', 'categories' o 'brands'.
+ */
+
+/**
+ * Lista y filtra una entidad del catálogo, de la más reciente a la más antigua, con inactivos incluidos.
+ *
+ * @param {'products'|'stores'|'categories'|'brands'} entity
+ * @param {{q?: string, active?: string, page?: number, size?: number, level?: string,
+ *          sectionId?: string, categoryId?: string, brandId?: string}} [filters]
+ *   `level` (categorías) es 'ROOT' o 'LEAF'; `sectionId` (tiendas); `categoryId` y `brandId` (productos)
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{content: object[], page: {number: number, size: number, totalElements: number, totalPages: number}}>}
+ */
+export function listCatalog(entity, { page = 0, size = 20, ...filters } = {}, signal) {
+    return request(`/${entity}`, { base: ADMIN_CATALOG, params: { ...filters, page, size }, signal });
+}
+
+/** Todas las filas de una entidad, páginas incluidas: para llenar listas de opciones (secciones, marcas...). */
+export async function listAllCatalog(entity, filters = {}, signal) {
+    const items = [];
+    for (let page = 0; page < OPTIONS_MAX_PAGES; page += 1) {
+        const data = await listCatalog(entity, { ...filters, page, size: OPTIONS_PAGE_SIZE }, signal);
+        items.push(...data.content);
+        if (page + 1 >= data.page.totalPages) break;
+    }
+    return items;
+}
+
+/** Detalle de un registro: trae los conteos de sus relaciones y los avisos (HT-26, D6). */
+export function getCatalogItem(entity, id, signal) {
+    return request(`/${entity}/${id}`, { base: ADMIN_CATALOG, signal });
+}
+
+export function createCatalogItem(entity, body) {
+    return request(`/${entity}`, { method: 'POST', body, base: ADMIN_CATALOG });
+}
+
+export function updateCatalogItem(entity, id, body) {
+    return request(`/${entity}/${id}`, { method: 'PUT', body, base: ADMIN_CATALOG });
+}
+
+export function activateCatalogItem(entity, id) {
+    return request(`/${entity}/${id}/activate`, { method: 'PATCH', base: ADMIN_CATALOG });
+}
+
+export function deactivateCatalogItem(entity, id) {
+    return request(`/${entity}/${id}/deactivate`, { method: 'PATCH', base: ADMIN_CATALOG });
+}
+
+/** Borrado físico: solo si nada lo referencia; si no, el backend responde 409 diciendo qué y cuántas. */
+export function deleteCatalogItem(entity, id) {
+    return request(`/${entity}/${id}`, { method: 'DELETE', base: ADMIN_CATALOG });
+}
+
+/** Historial de cambios de un registro (RN-23), del más reciente al más antiguo; sirve también si ya no existe. */
+export function getCatalogHistory(entity, id, { page = 0, size = 20 } = {}, signal) {
+    return request(`/${entity}/${id}/history`, { base: ADMIN_CATALOG, params: { page, size }, signal });
 }
