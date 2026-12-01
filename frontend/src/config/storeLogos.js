@@ -22,6 +22,9 @@ const STORE_LOGOS = {
     medipiel: '/assets/stores/medipiel.png',
     cutis: '/assets/stores/cutis.png',
     bellapiel: '/assets/stores/bellapiel.png',
+    importadora: '/assets/stores/importadora.png',
+    zonarepuestera: '/assets/stores/zonarepuestera.png',
+    autoplanet: '/assets/stores/autoplanet.png',
 };
 
 /**
