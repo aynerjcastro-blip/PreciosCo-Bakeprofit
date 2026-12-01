@@ -99,7 +99,6 @@ class AdminProductServiceTest {
         assertThat(response.name()).isEqualTo("Leche entera");
         assertThat(response.unit()).isEqualTo("1 L");
         assertThat(response.active()).isTrue();
-        assertThat(response.requiresPrescription()).isFalse();
         assertThat(response.categoryId()).isEqualTo(5L);
         assertThat(response.categoryName()).isEqualTo("Lácteos");
         assertThat(response.brandName()).isEqualTo("Alquería");

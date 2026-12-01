@@ -24,6 +24,7 @@ import Contact from './pages/Contact';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
 import { AuthProvider } from '@/context/AuthContext';
+import PlanLimitNotice from './components/ui/PlanLimitNotice';
 
 function ProfileEntry() {
   const { search } = useLocation();
@@ -35,11 +36,14 @@ function ProfileEntry() {
 
 // La gráfica (recharts) pesa bastante: se descarga solo cuando el administrador abre las métricas
 const AdminMetrics = lazy(() => import('./pages/AdminMetrics'));
+// Historial de precios (HT-27): también usa recharts, se carga solo al abrirlo
+const AdminPriceHistory = lazy(() => import('./pages/AdminPriceHistory'));
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <PlanLimitNotice />
         <Routes>
           {/* Layout Principal con Header y Footer compartidos */}
           <Route path="/" element={<MainLayout />}>
@@ -81,6 +85,14 @@ export default function App() {
                 />
                 <Route path="rankings" element={<AdminRankings />} />
                 <Route path="catalogo" element={<AdminCatalog />} />
+                <Route
+                  path="precios"
+                  element={(
+                    <Suspense fallback={<div className="loading-container">Cargando historial...</div>}>
+                      <AdminPriceHistory />
+                    </Suspense>
+                  )}
+                />
               </Route>
             </Route>
           </Route>

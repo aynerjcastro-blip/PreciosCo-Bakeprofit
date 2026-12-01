@@ -145,7 +145,9 @@ export default function ClientActivityChart({ points, period, today }) {
                 </ResponsiveContainer>
             </div>
 
-            <table className={styles.srOnly}>
+            {/* El contenedor oculto (no la tabla): así el <caption> tampoco se ve fuera de la gráfica */}
+            <div className={styles.srOnly}>
+            <table>
                 <caption>Clientes activos por {period === 'DAY' ? 'día' : period === 'WEEK' ? 'semana' : 'mes'}</caption>
                 <thead>
                     <tr>
@@ -164,6 +166,7 @@ export default function ClientActivityChart({ points, period, today }) {
                     ))}
                 </tbody>
             </table>
+            </div>
         </figure>
     );
 }

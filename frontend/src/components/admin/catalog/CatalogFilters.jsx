@@ -1,6 +1,7 @@
 import styles from '@/components/admin/Admin.module.css';
 import catalogStyles from './AdminCatalog.module.css';
 import OptionList from './OptionList';
+import { SearchIcon } from '@/components/admin/AdminIcons';
 
 /**
  * Filtros del listado del catálogo: texto del nombre, estado y los propios de cada entidad (nivel, sección,
@@ -9,14 +10,17 @@ import OptionList from './OptionList';
 export default function CatalogFilters({ config, searchText, onSearchText, active, onActive, extra, onExtra, options }) {
     return (
         <div className={catalogStyles.filters} role="search">
+            <div className={catalogStyles.search}>
+            <SearchIcon size={18} />
             <input
                 type="search"
-                className={styles.control}
+                className={`${styles.control} ${catalogStyles.searchInput}`}
                 placeholder={`Buscar ${config.plural} por nombre`}
                 aria-label={`Buscar ${config.plural} por nombre`}
                 value={searchText}
                 onChange={(event) => onSearchText(event.target.value)}
             />
+            </div>
 
             <select
                 className={styles.control}

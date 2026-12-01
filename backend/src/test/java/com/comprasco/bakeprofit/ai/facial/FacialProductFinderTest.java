@@ -150,6 +150,6 @@ class FacialProductFinderTest {
 
     private static CatalogOfferRow row(Long id, String name, String store, String value) {
         return new CatalogOfferRow(id, name, null, "Marca", store, new BigDecimal(value),
-                "https://t.example/" + id, false);
+                "https://t.example/" + id);
     }
 }

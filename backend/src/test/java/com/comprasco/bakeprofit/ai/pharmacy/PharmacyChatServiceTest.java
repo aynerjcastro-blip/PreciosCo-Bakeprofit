@@ -37,7 +37,6 @@ import com.comprasco.bakeprofit.ai.service.AiChatService.PreparedChat;
 import com.comprasco.bakeprofit.ai.service.AiQuotaService;
 import com.comprasco.bakeprofit.auth.entity.Plan;
 import com.comprasco.bakeprofit.auth.entity.User;
-import com.comprasco.bakeprofit.catalog.event.ProductPrescriptionChangedEvent;
 import com.comprasco.bakeprofit.catalog.repository.CategoryRepository;
 import com.comprasco.bakeprofit.catalog.repository.ProductRepository;
 import com.comprasco.bakeprofit.price.dto.CatalogOfferRow;
@@ -68,7 +67,7 @@ class PharmacyChatServiceTest {
         loader = new CatalogContextLoader(
                 categoryRepository, productRepository, priceRepository, filter, Duration.ofMinutes(30));
         service = new AiChatService(loader, geminiClient, quotaService,
-                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class), new AiRequestMessages(200));
+                mock(RecipeExtractor.class), mock(RecipeIngredientMatcher.class), new AiRequestMessages(200, 10));
 
         user = new User();
         user.setId(7L);
@@ -80,10 +79,10 @@ class PharmacyChatServiceTest {
         lenient().when(productRepository.findPricedActiveIdsByCategoryIds(anyCollection(), any(Limit.class)))
                 .thenReturn(List.of(1L, 2L, 3L, 4L));
         lenient().when(priceRepository.findCatalogOffersByProductIds(anyCollection())).thenReturn(List.of(
-                row(1L, "Acetaminofén 500 mg x 10 tabletas", false),
-                row(2L, "Amoxicilina 500 mg x 50 cápsulas", false),   // RX por principio activo
-                row(3L, "Jarabe Especial Infantil", true),            // RX marcado en la BD
-                row(4L, "Loratadina 10 mg", false)));
+                row(1L, "Acetaminofén 500 mg x 10 tabletas"),
+                row(2L, "Amoxicilina 500 mg x 50 cápsulas"),   // RX por principio activo
+                row(3L, "Losartán 50 mg x 30 tabletas"),       // RX por principio activo
+                row(4L, "Loratadina 10 mg")));
     }
 
     /** Consultas de síntomas (subtarea de HU-39): siempre filtro + aviso. */
@@ -105,7 +104,7 @@ class PharmacyChatServiceTest {
         String prompt = capturedStreamPrompt();
         assertThat(prompt)
                 .contains("Acetaminofén 500 mg", "Loratadina 10 mg")
-                .doesNotContain("Amoxicilina", "Jarabe Especial Infantil");
+                .doesNotContain("Amoxicilina", "Losartán");
         assertThat(chunks.getLast()).isEqualTo("\n\n" + PharmacySection.DISCLAIMER);
         assertThat(((AiChatResponse) done).disclaimer()).isEqualTo(PharmacySection.DISCLAIMER);
     }
@@ -119,25 +118,6 @@ class PharmacyChatServiceTest {
 
         assertThat(String.join("", chunks))
                 .isEqualTo("No encontré ese producto en el catálogo.\n\n" + PharmacySection.DISCLAIMER);
-    }
-
-    @Test
-    void brandNameProductMarkedByAdminIsExcludedOnTheNextQuery() throws Exception {
-        // "Cronofen" no contiene el principio activo: solo la columna puede excluirlo
-        when(priceRepository.findCatalogOffersByProductIds(anyCollection())).thenReturn(List.of(
-                row(1L, "Acetaminofén 500 mg x 10 tabletas", false),
-                row(5L, "Cronofen 500 mg x 10", false)));
-        assertThat(loader.loadForSection(PharmacySection.SLUG)).contains("Cronofen");
-
-        // El admin lo marca: la BD ya lo devuelve marcado y llega el evento
-        when(priceRepository.findCatalogOffersByProductIds(anyCollection())).thenReturn(List.of(
-                row(1L, "Acetaminofén 500 mg x 10 tabletas", false),
-                row(5L, "Cronofen 500 mg x 10", true)));
-        loader.onPrescriptionChanged(new ProductPrescriptionChangedEvent(5L, true));
-
-        assertThat(loader.loadForSection(PharmacySection.SLUG))
-                .contains("Acetaminofén")
-                .doesNotContain("Cronofen");
     }
 
     @Test
@@ -185,8 +165,8 @@ class PharmacyChatServiceTest {
         return new AiChatRequest(PharmacySection.SLUG, message, List.of());
     }
 
-    private static CatalogOfferRow row(Long id, String name, boolean flagged) {
+    private static CatalogOfferRow row(Long id, String name) {
         return new CatalogOfferRow(id, name, null, null, "Drogas La Rebaja", new BigDecimal("2500"),
-                "https://tienda.example/" + id, flagged);
+                "https://tienda.example/" + id);
     }
 }

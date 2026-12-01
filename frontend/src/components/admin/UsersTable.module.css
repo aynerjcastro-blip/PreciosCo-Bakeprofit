@@ -1,0 +1,157 @@
+/* Tabla de clientes (HU-44): complementa a Admin.module.css. Solo tokens: claro y oscuro. */
+
+.table {
+    min-width: 680px;
+}
+
+.table td:last-child,
+.table th:last-child {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+/* Seis tonos suaves; el texto se mantiene legible en claro y en oscuro */
+.tone0 { background: color-mix(in srgb, #2a78d6 18%, transparent); color: var(--text-primary); }
+.tone1 { background: color-mix(in srgb, #eb6834 18%, transparent); color: var(--text-primary); }
+.tone2 { background: color-mix(in srgb, #1baf7a 20%, transparent); color: var(--text-primary); }
+.tone3 { background: color-mix(in srgb, #eda100 22%, transparent); color: var(--text-primary); }
+.tone4 { background: color-mix(in srgb, #e87ba4 22%, transparent); color: var(--text-primary); }
+.tone5 { background: color-mix(in srgb, #6250d6 18%, transparent); color: var(--text-primary); }
+
+.identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.name {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.provider {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+/* El correo no se parte a mitad de palabra: se recorta con … y el título lo muestra completo */
+.email {
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+.badgeIcon {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.5;
+}
+
+.dotOn {
+    opacity: 1;
+}
+
+.date {
+    color: var(--text-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.editButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.editButton:hover:not(:disabled) {
+    border-color: var(--text-muted);
+    background: var(--bg-main);
+}
+
+.editButton:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+.editButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Fila Premium: franja de color a la izquierda (la insignia con estrella dice el plan) */
+.premiumRow td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.busy {
+    opacity: 0.55;
+}
+
+@media (max-width: 720px) {
+    .email {
+        max-width: 200px;
+    }
+
+    .editButton span {
+        display: none;
+    }
+}

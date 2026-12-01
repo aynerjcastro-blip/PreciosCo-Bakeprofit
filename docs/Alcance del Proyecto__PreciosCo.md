@@ -23,7 +23,7 @@ Desarrollar una plataforma web que centralice y compare los precios de productos
 - Migrar las funcionalidades principales del bot de Telegram a una plataforma web.
 - Organizar los productos en categorías como granos, aceites, lácteos, aseo, medicamentos y cuidado facial.
 - Comparar productos de supermercados como D1, Jumbo, Éxito y Olímpica.
-- Permitir consultas por nombre, marca o categoría y mostrar la mejor opción de compra.
+- Permitir consultas por nombre o categoría y mostrar la mejor opción de compra.
 - Incorporar calificaciones y opiniones de los usuarios.
 - Implementar notificaciones cuando disminuya el precio de un producto seguido.
 - Añadir comparadores para droguerías, tiendas de cuidado facial y tiendas de repuestos para automóviles.
@@ -40,8 +40,8 @@ Objetivos del negocio asociados (ver el documento de Análisis y especificación
 - Página de inicio con buscador.
 - Registro, inicio de sesión (con correo y contraseña o con una cuenta de Google), cierre de sesión y recuperación de contraseña.
 - Perfil básico del usuario.
-- Búsqueda por nombre, marca o categoría.
-- Filtros por precio, tienda, marca y categoría, con resultados por páginas.
+- Búsqueda por nombre o categoría.
+- Filtros por precio, tienda y categoría, con resultados por páginas.
 - Comparación de precios entre establecimientos.
 - Búsqueda paginada ordenada por porcentaje de ahorro; los precios de un producto en el comparador se muestran de menor a mayor.
 - Al entrar a una sección, el buscador carga solo sus categorías y tiendas activas; cambiar de sección limpia los filtros incompatibles.
@@ -137,7 +137,7 @@ La incorporación del modelo freemium y de la pasarela de suscripción responde 
 | Acceso | Comparación de precios | IA y seguimiento | Opiniones |
 | --- | --- | --- | --- |
 | Visitante sin sesión | Gratuita | Requieren iniciar sesión | Comentar y calificar requiere iniciar sesión |
-| Consumidor con plan Gratuito | Gratuita | Hasta 20 consultas de IA y 10 recetas por cuenta al mes, con cupos independientes. Máximo de 200 caracteres por mensaje completo, incluida la lista o el historial enviado. Hasta 5 productos seguidos simultáneamente. | Permitidas según las reglas de opinión |
+| Consumidor con plan Gratuito | Gratuita | Hasta 20 consultas de IA y 10 recetas por cuenta al mes, con cupos independientes. Máximo de 200 caracteres por mensaje nuevo (puntos de código Unicode, tras recortar espacios). El historial enviado no cuenta. Hasta 5 productos seguidos simultáneamente. | Permitidas según las reglas de opinión |
 | Consumidor con plan Premium | Gratuita | Amplía los límites de IA y seguimiento tras confirmarse la suscripción mediante la pasarela | Permitidas según las reglas de opinión |
 
 El sistema muestra el plan vigente, sus límites y el consumo. Si una acción supera un tope gratuito, la bloquea y ofrece pasar a Premium. El consumo de consultas y el de recetas se muestran por separado. Ambos contadores se reinician mensualmente. La pasarela y los límites concretos de Premium están pendientes de definición.
@@ -293,6 +293,7 @@ DBeaver o pgAdmin para inspeccionar la base de datos; Docker, opcional, para emp
 
 | Fecha | Sección | Cambio | Motivo |
 | --- | --- | --- | --- |
+| 30-nov-2026 | 4.J | El tope de 200 caracteres en Gratuito se mide solo sobre el mensaje nuevo; el historial se acota en el servidor. | Definición de tope de plan y no de validación (HU-43, DP-58, DP-59). |
 | 16-oct-2026 | Todo el documento | Versión 2.0: se agregó el glosario; las secciones 6 y 7 se reemplazan por una referencia al documento de Análisis y especificación | Evitar que dos documentos describan los mismos requisitos con distinto detalle |
 | 16-oct-2026 | 3, 4.A, 4.D, 4.E, 4.G, 4.H | Objetivos del negocio referenciados; cierre de sesión agregado; calificación y comentario unificados en una sola acción, con edición de 1 día y eliminación lógica; dos canales de aviso; fecha de actualización como consulta; revisión posterior de productos de proveedor; bloqueo e historial separados | Alinear con las decisiones tomadas durante la Fase 2 |
 | 16-oct-2026 | 8, 10 | Nota de moderación manual hasta la Fase 5; supuestos y restricciones del proyecto (RP) agregados | Resolver inconsistencias de fases y dejar explícitas las restricciones del proyecto |

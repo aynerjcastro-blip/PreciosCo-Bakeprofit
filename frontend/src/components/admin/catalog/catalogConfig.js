@@ -101,7 +101,7 @@ const PRODUCTS = {
     tab: 'Productos',
     plural: 'productos',
     singular: 'producto',
-    newLabel: 'Nuevo producto',
+    // Sin `newLabel`: los productos llegan del scraper; crearlos a mano está fuera del alcance
     description: 'Productos del catálogo con su categoría, marca e identidad.',
     needs: { leaves: true, brands: true },
     noRelations: 'Sin relaciones',

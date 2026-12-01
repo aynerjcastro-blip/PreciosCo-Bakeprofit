@@ -14,7 +14,7 @@ public record AccountPlanResponse(
         MonthlyUsage recipeQueries,
         FollowUsage follows,
         @Schema(nullable = true,
-            description = "Puntos de código Unicode por mensaje completo. Null indica que el plan no añade un tope.")
+            description = "Puntos de código Unicode por mensaje nuevo. Null indica que el plan no añade un tope.")
         Integer maxMessageChars) {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)

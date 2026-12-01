@@ -33,6 +33,16 @@
     font-weight: 800;
 }
 
+.centered .dialog__header {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    text-align: center;
+}
+
+.centered .dialog__header > div {
+    grid-column: 2;
+}
+
 .dialog__subtitle {
     margin-top: 4px;
     color: var(--text-muted);
