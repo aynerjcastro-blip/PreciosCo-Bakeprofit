@@ -200,7 +200,7 @@ Como visitante, quiero ver los productos agrupados por categoría, para explorar
 - Combinar categoría y texto filtra por ambos (mínimo 2 casos probados).
 - Las categorías siguen dos niveles: sección raíz y categoría hoja; los productos pertenecen a la hoja.
 
-**HU-06a · Filtrar por nombre y categoría** — RF06 (parcial; se completa con HU-06b y HU-35) · OB-01, OB-02 · S
+**HU-06a · Filtrar por nombre y categoría** — RF06 (parcial; se completa con HU-06b) · OB-01, OB-02 · S
 
 Como visitante, quiero filtrar los resultados por nombre y categoría, para quedarme solo con lo que me conviene.
 
@@ -209,7 +209,7 @@ Como visitante, quiero filtrar los resultados por nombre y categoría, para qued
 - Si hay una sección seleccionada, las opciones de categoría y tienda pertenecen a esa sección y la búsqueda envía su ID real. «Todas» elimina la categoría, no la sección.
 - Al cambiar de sección se limpian categoría, tiendas y página; un sector desconocido no ejecuta una búsqueda global y un fallo de filtros ofrece reintento.
 - Una categoría inexistente responde 404; una categoría que existe pero no tiene productos responde vacío, sin error.
-- Se separó de HU-06 por alcance del Sprint 1; los filtros por tienda y por rango de precio pasaron a HU-06b, y el filtro por marca, a HU-35.
+- Se separó de HU-06 por alcance del Sprint 1; los filtros por tienda y por rango de precio pasaron a HU-06b.
 
 **HU-06b · Filtrar por tienda y rango de precio** — RF06 · OB-01, OB-02 · M
 
@@ -482,16 +482,7 @@ Como visitante, quiero entrar a la sección de repuestos para automóviles y ver
 
 ### Historias de búsqueda y vigencia
 
-HU-35 (SCRUM-305) se retoma en el Sprint 4 después de que el flujo de pagos funcione de punta a punta. HU-36 permanece en backlog, según DP-38.
-
-**HU-35 · Filtrar por marca** — RF06 (completa el filtro por marca que no cubrieron HU-06a ni HU-06b) · OB-01, OB-02 · S
-
-Como visitante, quiero filtrar los resultados por marca, para quedarme solo con los productos de las marcas que me interesan.
-
-- Filtrar por una marca deja solo los productos de esa marca.
-- El filtro se resuelve en el backend, no con una manipulación visual del cliente.
-- Combinado con nombre, categoría, tienda y rango de precio (HU-06a y HU-06b), el resultado cumple todos los filtros a la vez y conserva la paginación.
-- Un producto sin marca no aparece cuando se filtra por marca, y sí aparece cuando no hay filtro de marca.
+HU-36 permanece en backlog, según DP-38.
 
 **HU-36 · Vigencia del precio según su última confirmación** — RF07, RF08, RF10 · OB-02, OB-03 · por estimar
 
@@ -596,7 +587,6 @@ La tabla identifica las dependencias y decisiones que afectan la estimación y l
 | HU-03 | Pequeña | Son 8 secciones | Si se retrasa, dividir en 2 historias |
 | HU-28 a HU-31 | Estimable | Dependen de la selección de tiendas de droguería y cuidado facial | Seleccionar las tiendas antes de estimar |
 | HU-32 a HU-34 | Estimable | Dependen de la prueba de datos de repuestos (DP-31) y del caso sin referencia (DP-28) | Hacer la prueba de datos y resolver DP-28 antes de estimar |
-| HU-35 | Independiente | Se construye sobre la búsqueda paginada de HU-06b | Implementar después de HU-06b |
 | HU-36 | Estimable | Faltan la duración de la ventana y qué se muestra de un precio vencido; necesita el scraper diario automático | Decidir DP-38 antes de estimar |
 | HU-37 a HU-40 | Independiente | Comparten el cliente y el chat temporal. Droguería depende del dato verificable de venta bajo fórmula | Acordar interfaz móvil y fuente de clasificación |
 | HU-41 a HU-43 | Estimable | Dependen de la elección de pasarela y del modelo de cuotas | Resolver HT-22 y HT-23 |
@@ -673,8 +663,8 @@ Los requisitos se agrupan por módulo y conservan su numeración. DEBE indica ob
 
 | ID | Nombre | Actor | Fase | Requisito |
 | --- | --- | --- | --- | --- |
-| RF05 | Buscar productos | ACT-01, 02 | 1 | El sistema DEBE permitir buscar productos por nombre, marca o categoría, y los repuestos también por su referencia o código del fabricante. |
-| RF06 | Filtrar resultados | ACT-01, 02 | 1 | El sistema DEBE filtrar por precio, establecimiento, marca y categoría. Con una sección seleccionada, las opciones de categoría y tienda DEBEN limitarse a esa sección; cambiarla limpia filtros incompatibles y reinicia la página. |
+| RF05 | Buscar productos | ACT-01, 02 | 1 | El sistema DEBE permitir buscar productos por nombre o categoría, y los repuestos también por su referencia o código del fabricante. |
+| RF06 | Filtrar resultados | ACT-01, 02 | 1 | El sistema DEBE filtrar por precio, establecimiento y categoría. Con una sección seleccionada, las opciones de categoría y tienda DEBEN limitarse a esa sección; cambiarla limpia filtros incompatibles y reinicia la página. |
 | RF07 | Comparar precios | ACT-01, 02 | 1 | El sistema DEBE mostrar, para un producto, el precio registrado en cada establecimiento donde esté disponible. |
 | RF08 | Identificar mejor opción | ACT-01, 02 | 1 | El sistema DEBE resaltar el establecimiento con el menor precio registrado más reciente del producto consultado. |
 | RF09 | Ordenar resultados | ACT-01, 02 | 1 | El comparador DEBE mostrar los precios de un producto de menor a mayor. La búsqueda DEBE ordenar productos por porcentaje de ahorro, con desempate por nombre e ID (DP-36, DP-39); no exige un selector de orden en la interfaz. |
@@ -846,7 +836,6 @@ Las matrices conectan los objetivos con los procesos, reglas, requisitos e histo
 | HU-32 Comparar un repuesto por su referencia | RF55 | RN-02, RN-32, RN-34 | OB-04 |
 | HU-33 Buscar un repuesto por su referencia | RF05, RF55 | RN-05, RN-32, RN-34 | OB-01, OB-04 |
 | HU-34 Explorar la sección de repuestos | RF11, RF55 | RN-05, RN-34 | OB-04 |
-| HU-35 Filtrar por marca | RF06 | RN-05 | OB-01, OB-02 |
 | HU-36 Vigencia del precio | RF07, RF08, RF10 | RN-01, RN-04 | OB-02, OB-03 |
 | HU-37 Recomendar dónde comprar una lista | RF29, RF59 | RN-07, RN-18 | OB-01, OB-02, OB-07 |
 | HU-38 Sugerir recetas con productos del catálogo | RF30, RF59 | RN-07, RN-18 | OB-01, OB-02 |
@@ -914,7 +903,7 @@ Cada requisito se verifica con un criterio de «pasa si…»; los valores con as
 | RF02 | OB-01, OB-05 | RN-09, RN-10 | Credenciales válidas acceden y una cuenta bloqueada no |
 | RF03 | OB-01, OB-05 | RN-08 | Llega el enlace y deja de servir a los 30 minutos\* |
 | RF04 | OB-01, OB-05 | — | El nombre nuevo aparece en el perfil |
-| RF05 | OB-01, OB-02 | RN-05 | Todo resultado coincide con el nombre, la marca o la categoría buscados; una referencia de repuesto escrita con o sin guiones devuelve el repuesto con esa referencia |
+| RF05 | OB-01, OB-02 | RN-05 | Todo resultado coincide con el nombre o la categoría de la consulta; una referencia de repuesto escrita con o sin guiones devuelve el repuesto con esa referencia |
 | RF06 | OB-01, OB-02 | RN-05 | Filtrar por Éxito y precio máximo deja solo esos productos; un producto barato en otra tienda pero caro en Éxito no aparece; un mínimo mayor que el máximo responde 400 |
 | RF07 | OB-01, OB-02 | RN-02, RN-04 | Un producto vendido en 3 tiendas muestra los 3 precios |
 | RF08 | OB-02 | RN-03 | Se resalta la tienda de menor precio más reciente |
@@ -999,7 +988,7 @@ Este registro reúne acuerdos definidos y decisiones que conservan un valor prov
 | DP-08 | Seguir productos solo para el rol USER | Sí | RN-07, RF23 |
 | DP-09 | Producto de proveedor visible de inmediato (RN-20): ¿se muestra una etiqueta «en revisión»? | No. Riesgo: precios erróneos visibles hasta la revisión; se mitiga con proveedor aprobado (RN-19) y con fuente y fecha obligatorias (RN-01) | RF35, RF42 |
 | DP-10 | Evidencia de una fuente verificable | Criterio operativo definido: fuente pública permitida para la integración, tienda/fecha/URL y evidencia de identidad/presentación. Un acuerdo contractual u oficial no se presume por acceder a una API pública | RNF06, RF51 |
-| DP-11 | Marca en RF05, RF06, RF35 y RF43 | Se integra al modelo (tabla `brands`, Sprint 2); la búsqueda y el filtro por marca se habilitan cuando esté en `main` | RF05, RF06, RF35, RF43 |
+| DP-11 | Marca en el catálogo | Se integra al modelo (tabla `brands`, Sprint 2) para publicar productos y gestionar el catálogo | RF35, RF43 |
 | DP-12 | Fase de RF03 y RF04 | Fase 2 (Sprint 2, épica Cuenta de usuario) | RF03, RF04 |
 | DP-13 | La Fase 6 incluye «aplicación móvil» y el alcance excluye la app móvil nativa | Aclarar si es web adaptable o nativa | Fase 6 |
 | DP-14 | Valores de RNF10 (3 segundos, 20 usuarios) | Propuestos; validar con una prueba de carga | RNF10 |

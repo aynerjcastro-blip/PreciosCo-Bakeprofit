@@ -23,7 +23,7 @@ Desarrollar una plataforma web que centralice y compare los precios de productos
 - Migrar las funcionalidades principales del bot de Telegram a una plataforma web.
 - Organizar los productos en categorías como granos, aceites, lácteos, aseo, medicamentos y cuidado facial.
 - Comparar productos de supermercados como D1, Jumbo, Éxito y Olímpica.
-- Permitir consultas por nombre, marca o categoría y mostrar la mejor opción de compra.
+- Permitir consultas por nombre o categoría y mostrar la mejor opción de compra.
 - Incorporar calificaciones y opiniones de los usuarios.
 - Implementar notificaciones cuando disminuya el precio de un producto seguido.
 - Añadir comparadores para droguerías, tiendas de cuidado facial y tiendas de repuestos para automóviles.
@@ -40,8 +40,8 @@ Objetivos del negocio asociados (ver el documento de Análisis y especificación
 - Página de inicio con buscador.
 - Registro, inicio de sesión (con correo y contraseña o con una cuenta de Google), cierre de sesión y recuperación de contraseña.
 - Perfil básico del usuario.
-- Búsqueda por nombre, marca o categoría.
-- Filtros por precio, tienda, marca y categoría, con resultados por páginas.
+- Búsqueda por nombre o categoría.
+- Filtros por precio, tienda y categoría, con resultados por páginas.
 - Comparación de precios entre establecimientos.
 - Búsqueda paginada ordenada por porcentaje de ahorro; los precios de un producto en el comparador se muestran de menor a mayor.
 - Al entrar a una sección, el buscador carga solo sus categorías y tiendas activas; cambiar de sección limpia los filtros incompatibles.
