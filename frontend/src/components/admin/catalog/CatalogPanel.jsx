@@ -124,14 +124,16 @@ export default function CatalogPanel({ config }) {
         <>
             <div className={catalogStyles.toolbar}>
                 <p className={styles.subtitle}>{config.description}</p>
-                <button
-                    type="button"
-                    className={`${styles.primary} ${styles.withIcon}`}
-                    onClick={() => setDialog({ type: 'create' })}
-                >
-                    <PlusIcon size={17} />
-                    {config.newLabel}
-                </button>
+                {config.newLabel && (
+                    <button
+                        type="button"
+                        className={`${styles.primary} ${styles.withIcon}`}
+                        onClick={() => setDialog({ type: 'create' })}
+                    >
+                        <PlusIcon size={17} />
+                        {config.newLabel}
+                    </button>
+                )}
             </div>
 
             {notice && (
