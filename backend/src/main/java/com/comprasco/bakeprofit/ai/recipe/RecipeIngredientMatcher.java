@@ -29,7 +29,7 @@ import com.comprasco.bakeprofit.price.repository.PriceRepository;
  *
  * <p>
  * La disponibilidad la decide la base de datos, no la IA: cada ingrediente se
- * busca en TODO el catálogo con sus términos (del más específico al más
+ * busca en TODO el catalogo con sus terminos (del mas especifico al más
  * general) y está disponible solo si algún producto con precio vigente lo
  * cubre.
  * </p>

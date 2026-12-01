@@ -37,11 +37,11 @@ function PlanSummary({ account }) {
                     {account.maxMessageChars === null ? (
                         'Sin tope por plan'
                     ) : (
-                        `Hasta ${account.maxMessageChars} caracteres por mensaje nuevo`
+                        `Hasta ${account.maxMessageChars} caracteres por mensaje completo`
                     )}
                 </p>
                 {account.maxMessageChars !== null && (
-                    <p className={styles.detail}>El historial enviado al asistente no cuenta.</p>
+                    <p className={styles.detail}>Incluye el mensaje y el historial enviado al asistente.</p>
                 )}
             </div>
         </>

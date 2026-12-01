@@ -74,14 +74,13 @@ public class ProductController {
                         + "aunque se filtre por algunas; con un solo precio o sin precio el ahorro es 0 y el producto va al final. "
                         + "Empates por nombre y luego por id. Máximo " + ProductService.MAX_PAGE_SIZE + " por página.")
         @ApiResponse(responseCode = "200", description = "Página de productos (en 'content'), también si no hay resultados")
-        @ApiResponse(responseCode = "400", description = "Precio negativo o no numérico, mínimo mayor que máximo, sort desconocido o brandId inválido")
+        @ApiResponse(responseCode = "400", description = "Precio negativo o no numérico, mínimo mayor que máximo, o sort desconocido")
         @ApiResponse(responseCode = "404", description = "Sección inexistente o que no es raíz, categoría inexistente, o tienda inexistente o inactiva")
         @GetMapping("/search")
         public ResponseEntity<PagedModel<ProductResponse>> search(
                         @Parameter(description = "Palabras del nombre del producto") @RequestParam(required = false) String name,
                         @Parameter(description = "ID de la sección (categoría raíz: Supermercados, Droguerías...)") @RequestParam(required = false) Long sectionId,
                         @Parameter(description = "ID de la categoría para filtrar") @RequestParam(required = false) Long idCategory,
-                        @Parameter(description = "ID positivo de marca") @RequestParam(required = false) Long brandId,
                         @Parameter(description = "ID de una tienda; se repite para varias (storeId=1&storeId=3)") @RequestParam(name = "storeId", required = false) List<Long> storeIds,
                         @Parameter(description = "Precio vigente mínimo, inclusivo") @RequestParam(required = false) BigDecimal minPrice,
                         @Parameter(description = "Precio vigente máximo, inclusivo") @RequestParam(required = false) BigDecimal maxPrice,
@@ -90,7 +89,7 @@ public class ProductController {
                         @Parameter(description = "Tamaño de página (1 a " + ProductService.MAX_PAGE_SIZE
                                         + ")") @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
                 ProductSearchCriteria criteria = ProductSearchCriteria.of(name, idCategory, sectionId, storeIds,
-                                minPrice, maxPrice, brandId);
+                                minPrice, maxPrice);
                 return ResponseEntity.ok(productService.search(criteria, sort, page, size));
         }
 

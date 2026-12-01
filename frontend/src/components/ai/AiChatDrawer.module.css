@@ -515,8 +515,8 @@
 
 .send {
     padding: 0.5rem 1rem;
-    background: var(--chat-action-bg);
-    color: var(--chat-action-text);
+    background: var(--color-primary);
+    color: #fff;
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
@@ -606,22 +606,4 @@
     flex-shrink: 0;
     margin-top: 1px;
     color: #2E7D32;
-}
-.planLimits {
-    display: grid;
-    justify-items: center;
-    gap: 8px;
-    padding: 0 12px 12px;
-    text-align: center;
-}
-
-.planLimits a {
-    margin-inline-start: 0;
-    background: var(--chat-action-bg);
-    color: var(--chat-action-text);
-}
-
-.planLimits a:hover,
-.send:enabled:hover {
-    background: color-mix(in srgb, var(--chat-action-bg) 88%, black);
 }

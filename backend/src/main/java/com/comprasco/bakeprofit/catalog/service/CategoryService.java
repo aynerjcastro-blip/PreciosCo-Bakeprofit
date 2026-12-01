@@ -67,17 +67,6 @@ public class CategoryService {
         return section;
     }
 
-    public void requireSearchScope(Long sectionId, Long categoryId) {
-        requireActiveRoot(sectionId);
-        if (categoryId == null) return;
-        Category category = findById(categoryId);
-        if (!Boolean.TRUE.equals(category.getActive()) || category.getParent() == null
-                || !sectionId.equals(category.getParent().getId())
-                || categoryRepository.existsByParentId(categoryId)) {
-            throw new CategoryNotFoundException("No existe una categoría hoja activa con id " + categoryId + " en la sección");
-        }
-    }
-
     public List<CategoryResponse> findInactive () {
         return categoryRepository.findByActiveFalseAndParentIsNotNull().stream()
                 .map(CategoryResponse::from)
