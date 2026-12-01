@@ -9,7 +9,6 @@ import com.comprasco.bakeprofit.ai.exception.AiInvalidRequestException;
 import com.comprasco.bakeprofit.ai.exception.AiMessageTooLongException;
 import com.comprasco.bakeprofit.ai.exception.AiProviderException;
 import com.comprasco.bakeprofit.ai.exception.AiQuotaExceededException;
-import com.comprasco.bakeprofit.ai.exception.AiRecipeQuotaExceededException;
 import com.comprasco.bakeprofit.auth.exception.AccountLockedException;
 import com.comprasco.bakeprofit.auth.exception.EmailAlreadyExistsException;
 import com.comprasco.bakeprofit.auth.exception.ForbiddenActionException;
@@ -708,6 +707,7 @@ public class GlobalExceptionHandler {
                                 .timestamp(LocalDateTime.now())
                                 .status(HttpStatus.BAD_REQUEST.value())
                                 .error(HttpStatus.BAD_REQUEST.getReasonPhrase())
+                                .code("MESSAGE_TOO_LONG_FREE_PLAN")
                                 .message(ex.getMessage())
                                 .path(request.getRequestURI())
                                 .build();
@@ -723,9 +723,9 @@ public class GlobalExceptionHandler {
          * @param request peticion HTTP actual
          * @return respuesta HTTP 429 Too Many Requests
          */
-        @ExceptionHandler({ AiQuotaExceededException.class, AiRecipeQuotaExceededException.class })
+        @ExceptionHandler(AiQuotaExceededException.class)
         public ResponseEntity<ErrorResponse> handleAiQuotaExceeded(
-                        RuntimeException ex,
+                        AiQuotaExceededException ex,
                         HttpServletRequest request) {
 
                 ErrorResponse error = ErrorResponse.builder()
@@ -733,6 +733,7 @@ public class GlobalExceptionHandler {
                                 .status(HttpStatus.TOO_MANY_REQUESTS.value())
                                 .error("Too Many Requests")
                                 .code("AI_QUOTA_EXCEEDED")
+                                .quotaType(ex.getQuotaType())
                                 .message(ex.getMessage())
                                 .path(request.getRequestURI())
                                 .build();
