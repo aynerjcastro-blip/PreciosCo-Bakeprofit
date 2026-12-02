@@ -120,8 +120,8 @@ export default function SectionPresentation() {
         <section className={styles.page}>
             {/* ── Hero ── */}
             <header className={styles.hero}>
-                <span className={`${styles.eyebrow} ${section.available ? '' : styles['eyebrow--soon']}`}>
-                    {section.available ? 'Disponible' : 'Próximamente'}
+                <span className={`${styles.eyebrow} ${section.open ? '' : styles['eyebrow--soon']}`}>
+                    {section.open ? 'Disponible' : 'Próximamente'}
                 </span>
                 <h1 className={styles.title}>{section.title}</h1>
                 <p className={styles.description}>{section.description}</p>
@@ -131,7 +131,7 @@ export default function SectionPresentation() {
                         <span>{section.notice}</span>
                     </p>
                 )}
-                {section.available && REFERENCE_SEARCH.has(section.slug) && (
+                {section.open && REFERENCE_SEARCH.has(section.slug) && (
                     <form className={styles.referenceSearch} onSubmit={searchReference} role="search">
                         <label htmlFor="reference-search" className={styles.referenceLabel}>
                             ¿Tienes la referencia del fabricante?
@@ -157,7 +157,7 @@ export default function SectionPresentation() {
                 )}
             </header>
 
-            {section.available ? (
+            {section.open ? (
                 <>
                     {/* ── Bloque 1: Stats + tiendas ── */}
                     <div className={styles.infoCard}>
@@ -306,6 +306,13 @@ export default function SectionPresentation() {
                                 ))}
                             </div>
                         </div>
+                    )}
+
+                    {/* Sección abierta pero sin productos con precio todavía (p. ej. Repuestos) */}
+                    {!section.available && (
+                        <p className={styles.popularHint}>
+                            Todavía no hay productos con precio en esta sección. Aparecerán aquí cuando las tiendas carguen su catálogo.
+                        </p>
                     )}
 
                     {/* ── CTA + Notice ── */}

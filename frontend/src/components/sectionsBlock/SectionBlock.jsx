@@ -27,12 +27,12 @@ export default function SectionsBlock() {
                             <h3 className={styles.cardTitle}>{s.title}</h3>
                             <p className={styles.description}>{s.description}</p>
 
-                            {s.available ? (
+                            {s.open ? (
                                 <>
                                     <p className={styles.meta}>
-                                        {numberFormat.format(s.productCount)}{' '}
-                                        {s.productCount === 1 ? 'producto' : 'productos'} · {s.storeCount}{' '}
-                                        {s.storeCount === 1 ? 'tienda' : 'tiendas'}
+                                        {s.available
+                                            ? `${numberFormat.format(s.productCount)} ${s.productCount === 1 ? 'producto' : 'productos'} · ${s.storeCount} ${s.storeCount === 1 ? 'tienda' : 'tiendas'}`
+                                            : 'Aún sin productos con precio'}
                                     </p>
                                     <Link to={`/secciones/${s.slug}`} className={styles.link}>
                                         Ver sección

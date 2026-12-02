@@ -33,7 +33,10 @@ function buildSections(stats) {
             id: real?.id ?? null,        // null si la categoría raíz aún no existe en la base
             productCount,
             storeCount: real?.storeCount ?? 0,
-            available: productCount > 0, // "Próximamente" se decide con datos, no a mano
+            available: productCount > 0, // hay productos con precio (se decide con datos, no a mano)
+            // Se muestra la vista completa de la sección. Casi siempre es igual a `available`; solo
+            // difiere en las secciones con `showWithoutProducts` (Repuestos), que no dicen "Próximamente".
+            open: productCount > 0 || Boolean(config.showWithoutProducts),
         };
     });
 }
