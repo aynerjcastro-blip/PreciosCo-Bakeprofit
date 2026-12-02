@@ -4,7 +4,7 @@ import {
     CartIcon,
     PillIcon,
     FaceIcon,
-    GearIcon,
+    CarIcon,
     SearchIcon,
 } from '../components/ui/icons/Sectoricons.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -56,7 +56,7 @@ const SECTORS = [
         rootName: 'Repuestos automóviles',
         label: 'Repuestos',
         subtitle: 'Encuentra la pieza que necesitas',
-        Icon: GearIcon,
+        Icon: CarIcon,
         available: true,
         placeholder: 'Ej. pastillas de freno o la referencia 0 986 494 525',
     },

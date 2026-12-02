@@ -8,7 +8,7 @@ import {
     CartIcon,
     PillIcon,
     FaceIcon,
-    GearIcon,
+    CarIcon,
 } from '@/components/ui/icons/Sectoricons.jsx';
 
 /*
@@ -31,11 +31,14 @@ const listFormat = new Intl.ListFormat('es', { style: 'long', type: 'conjunction
 
 const money = (v) => `$${Number(v).toLocaleString('es-CO')}`;
 
+// savingsPct llega como fracción (0.25 = 25 %): (precio más alto - más bajo) / precio más alto
+const percent = (fraction) => Math.round(Number(fraction) * 100);
+
 const SECTION_ICONS = {
     supermercados: CartIcon,
     droguerias: PillIcon,
     'cuidado-facial': FaceIcon,
-    repuestos: GearIcon,
+    repuestos: CarIcon,
 };
 
 /* ───── Datos de las diapositivas del Hero (uno por sección) ───── */
@@ -167,6 +170,7 @@ function HeroCarousel({ sections, savingsBySection, fallbackBySection, storeName
                                         src={p.imageUrl}
                                         alt={p.name}
                                         className={styles.carouselProductImg}
+                                        thumb={240}
                                     />
                                 </div>
                             ))}
@@ -228,6 +232,7 @@ function SavingsCard({ product, onZoom }) {
                     src={product.imageUrl}
                     alt={product.name}
                     className={styles.savingsCardImage}
+                    thumb={160}
                 />
             </button>
 
@@ -243,7 +248,7 @@ function SavingsCard({ product, onZoom }) {
                     <span className={styles.priceMin}>{money(product.minPrice)}</span>
                     {saving > 0 && (
                         <span className={styles.priceDiff}>
-                            Ahorras {money(saving)} ({product.savingsPct}%)
+                            Ahorras {money(saving)} ({percent(product.savingsPct)}%)
                         </span>
                     )}
                 </div>
@@ -270,6 +275,7 @@ function StoreProductCard({ product, onZoom }) {
                     src={product.imageUrl}
                     alt={product.name}
                     className={styles.storeProductImage}
+                    thumb={300}
                 />
             </button>
 
@@ -358,6 +364,7 @@ function SectionRow({ section, products, onZoom }) {
                                 src={product.imageUrl}
                                 alt={product.name}
                                 className={styles.scrollCardImage}
+                                thumb={240}
                             />
                         </button>
 
@@ -370,9 +377,9 @@ function SectionRow({ section, products, onZoom }) {
 
                         <span className={styles.scrollCardPrice}>{money(product.minPrice)}</span>
 
-                        {product.savingsPct > 0 && (
+                        {percent(product.savingsPct) > 0 && (
                             <span className={styles.scrollCardSaving}>
-                                -{product.savingsPct}%
+                                -{percent(product.savingsPct)}%
                             </span>
                         )}
                     </div>

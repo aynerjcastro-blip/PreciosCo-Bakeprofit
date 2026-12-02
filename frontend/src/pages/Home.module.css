@@ -1176,7 +1176,11 @@
 }
 
 .storeGroup .storeStrip {
-    justify-content: flex-start;
+    justify-content: center;
+}
+
+.storeGroup .storeGroupTitle {
+    text-align: center;
 }
 
 .storeGroupTitle a {

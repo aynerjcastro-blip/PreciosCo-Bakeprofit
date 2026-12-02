@@ -11,16 +11,14 @@ import { sectionKey } from '@/config/section';
  *  1. Secciones (del caché de módulo de useSections: nunca duplica la petición)
  *  2. Best-savings cross-sección (sin sectionId → trae todas)
  *  3. Tiendas activas (sin sectionId → todas)
- *  4. Productos por tienda: hasta STORES_PER_SECTION tiendas DE CADA sección, para que ninguna
- *     sección quede fuera de "En las tiendas hoy" por estar al final de la lista
+ *  4. Productos por tienda: TODAS las tiendas activas, en el orden de las secciones. Una tienda
+ *     sin productos en el catálogo (aún sin procesar o sin ofertas válidas) no se muestra
  *  5. Respaldo por sección: si una sección todavía no tiene productos en varias tiendas (sin
  *     ahorro que mostrar, como repuestos al empezar), sus productos más recientes de la búsqueda
  *
  * Los productos se agrupan por tienda y por sección para las vistas de la página.
  */
 
-/** Tiendas por sección que se muestran; se pide una más por si alguna no tiene productos */
-const STORES_PER_SECTION = 2;
 /** Productos por tienda */
 const PRODUCTS_PER_STORE = 4;
 /** Productos de respaldo por sección sin ahorros */
@@ -36,11 +34,11 @@ export function sectionOfStore(store, sections) {
     return sections.find((s) => sectionKey(s.rootName) === sectionKey(store.category ?? '')) ?? null;
 }
 
-/** Hasta `perSection` tiendas de cada sección, en el orden de las secciones. */
-function balancedStores(stores, sections, perSection) {
+/** Las tiendas en el orden de las secciones; las que no son de ninguna sección, al final. */
+function storesBySectionOrder(stores, sections) {
     const picked = sections.flatMap((section) =>
-        stores.filter((store) => sectionOfStore(store, sections) === section).slice(0, perSection));
-    const others = stores.filter((store) => !sectionOfStore(store, sections)).slice(0, perSection);
+        stores.filter((store) => sectionOfStore(store, sections) === section));
+    const others = stores.filter((store) => !sectionOfStore(store, sections));
     return [...picked, ...others];
 }
 
@@ -113,24 +111,17 @@ export function useExplore() {
             // 3) Productos por tienda (balanceado por sección) y respaldo de secciones sin ahorros
             const withoutSavings = live.filter((s) => !(bySection.get(s.id)?.length));
             const [storeResults, fallbackResults] = await Promise.all([
-                Promise.allSettled(balancedStores(stores, sections, STORES_PER_SECTION + 1)
+                Promise.allSettled(storesBySectionOrder(stores, sections)
                     .map((s) => fetchStoreProducts(s, signal))),
                 Promise.allSettled(withoutSavings
                     .map((s) => searchProducts({ sectionId: s.id, size: FALLBACK_PER_SECTION }, { signal }))),
             ]);
             if (signal.aborted) return;
 
-            // Las primeras STORES_PER_SECTION tiendas CON productos de cada sección
-            const shownPerSection = new Map();
+            // Todas las tiendas CON productos, en el orden de las secciones
             const storeGroups = storeResults
                 .filter((r) => r.status === 'fulfilled' && r.value.products.length > 0)
-                .map((r) => ({ ...r.value, section: sectionOfStore(r.value.store, sections) }))
-                .filter((g) => {
-                    const slug = g.section?.slug ?? 'otras';
-                    const shown = shownPerSection.get(slug) ?? 0;
-                    shownPerSection.set(slug, shown + 1);
-                    return shown < STORES_PER_SECTION;
-                });
+                .map((r) => ({ ...r.value, section: sectionOfStore(r.value.store, sections) }));
 
             const fallback = new Map();
             fallbackResults.forEach((r, i) => {
