@@ -85,7 +85,7 @@ public final class ProductSpecifications {
      * referencia se normaliza con la misma regla que la columna generada manufacturer_ref_norm.
      */
     public static Specification<Product> nameOrReference(List<String> words) {
-        Specification<Product> byName = nameContainsAll(words);
+        Specification<Product> byName = ProductSpecifications.nameContainsAll(words);
         String reference = ManufacturerReference.normalize(String.join("", words));
         if (reference.length() < MIN_REFERENCE_LENGTH) {
             return byName;

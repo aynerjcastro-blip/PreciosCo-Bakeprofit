@@ -54,7 +54,10 @@ export default function PriceShowcase({ products }) {
                             onClick={() => setSelectedId(p.id)}
                             title={p.name}
                         >
-                            {p.section?.title ?? p.name}
+                            {/* Si una sección aporta dos ejemplos, la pestaña repetida no diría nada: va el nombre */}
+                            {p.section && products.filter((other) => other.section?.slug === p.section.slug).length === 1
+                                ? p.section.title
+                                : p.name}
                         </button>
                     ))}
                 </div>

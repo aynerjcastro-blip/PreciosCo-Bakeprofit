@@ -1073,3 +1073,10 @@
     font-weight: 600;
     color: var(--text-primary);
 }
+
+/* Flechas del carrusel en pantallas angostas: tapaban el texto; quedan los puntos */
+@media (max-width: 600px) {
+    .carouselArrow {
+        display: none;
+    }
+}

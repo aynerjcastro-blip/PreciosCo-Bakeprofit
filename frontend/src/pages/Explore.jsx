@@ -465,7 +465,7 @@ export default function Explore() {
                     </span>
                     <input
                         type="search"
-                        placeholder="Busca arroz, acetaminofén, crema facial, pastillas de freno..."
+                        placeholder="Busca un producto..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className={styles.searchInput}
