@@ -104,7 +104,7 @@ const SECTIONS = [
         content: (
             <>
                 <p>
-                    Los asistentes de Supermercados, Droguería y Cuidado facial responden con base en los
+                    Los asistentes de Supermercados, Droguería, Cuidado facial y Repuestos responden con base en los
                     productos y precios del catálogo. Sus respuestas son <strong>orientativas</strong>, pueden
                     contener errores y no reemplazan tu propio criterio.
                 </p>
@@ -122,6 +122,12 @@ const SECTIONS = [
                     <li>
                         <strong>Supermercados:</strong> las cotizaciones y recetas usan los precios del catálogo
                         en ese momento; lee siempre las etiquetas de los productos (alérgenos, ingredientes).
+                    </li>
+                    <li>
+                        <strong>Repuestos:</strong> busca piezas por su nombre, el vehículo o la referencia del
+                        fabricante. No verifica que una pieza sea compatible con tu vehículo: que la tienda
+                        mencione un modelo en el nombre no lo garantiza. Confirma la referencia con el manual,
+                        el fabricante o la tienda antes de comprar.
                     </li>
                 </ul>
                 <p>

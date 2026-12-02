@@ -50,9 +50,10 @@ export default function Footer() {
                     </div>
                     {/* Grupo 2: Accesos rápidos a categorías o funcionalidades */}
                     <div className={styles['site-footer__nav-group']}>
-                        <Link to="/buscar?sector=supermercados">Supermercados</Link>
-                        <Link to="/buscar?sector=droguerias">Farmacia</Link>
-                        <Link to="/buscar?sector=repuestos">Repuestos</Link>
+                        <Link to="/secciones/supermercados">Supermercados</Link>
+                        <Link to="/secciones/droguerias">Droguerías</Link>
+                        <Link to="/secciones/cuidado-facial">Cuidado facial</Link>
+                        <Link to="/secciones/repuestos">Repuestos</Link>
                     </div>
                 </nav>
 

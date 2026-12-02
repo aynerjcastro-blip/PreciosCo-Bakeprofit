@@ -27,10 +27,13 @@ export const SECTIONS = [
     },
     {
         slug: 'repuestos',
-        rootName: 'Repuestos',
+        rootName: 'Repuestos automóviles',
         title: 'Repuestos',
         description: 'Repuestos para vehículos y motos, comparados por su referencia.',
         notice: 'Comparamos por referencia del fabricante. No verificamos la compatibilidad con un vehículo o moto.',
+        // Muestra la vista completa (como las otras tres secciones) aunque todavía no haya productos
+        // con precio, en vez de "Próximamente". Quitar esta línea devuelve la regla por datos.
+        showWithoutProducts: true,
     },
 ];
 

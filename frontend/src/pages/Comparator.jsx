@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import styles from '@/pages/Comparator.module.css';
+import Icon from '@/pages/Icon';
 import ProductRating from '@/components/reviews/ProductRating';
 import ReviewsSection from '@/components/reviews/ReviewsSection/ReviewsSection';
 import StoreReviewBar from '@/components/reviews/StoreReviewBar/StoreReviewBar';
@@ -30,7 +31,7 @@ function Thumb({ src, alt, className, placeholderClassName, onZoom }) {
     const [failed, setFailed] = useState(false);
 
     if (!src || failed) {
-        return <span className={placeholderClassName} aria-hidden="true">🛒</span>;
+        return <span className={placeholderClassName} aria-hidden="true"><Icon name="tag" size={32} /></span>;
     }
 
     const img = (

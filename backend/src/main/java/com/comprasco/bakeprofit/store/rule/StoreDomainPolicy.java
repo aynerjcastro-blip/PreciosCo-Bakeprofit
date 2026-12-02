@@ -28,10 +28,12 @@ public class StoreDomainPolicy {
 
     private final Set<String> existingBrandsOnlyDomains;
     private final Set<String> identityPendingDomains;
+    private final Set<String> referenceIdentityDomains;
 
     public StoreDomainPolicy(StagingProperties properties) {
         this.existingBrandsOnlyDomains = normalized(properties.existingBrandsOnlyDomains());
         this.identityPendingDomains = normalized(properties.identityPendingDomains());
+        this.referenceIdentityDomains = normalized(properties.referenceIdentityDomains());
     }
 
     /** En este dominio una marca desconocida no se crea: la oferta queda para revisión. */
@@ -42,6 +44,14 @@ public class StoreDomainPolicy {
     /** En este dominio todavía no hay cómo identificar el producto. */
     public boolean hasPendingIdentity(Store store) {
         return identityPendingDomains.contains(domainOf(store));
+    }
+
+    /**
+     * En este dominio el producto se identifica por marca + referencia del fabricante, o por el
+     * código de la tienda como producto de una sola tienda (repuestos, ADR-01). No usa EAN.
+     */
+    public boolean usesReferenceIdentity(Store store) {
+        return referenceIdentityDomains.contains(domainOf(store));
     }
 
     /**
@@ -59,6 +69,7 @@ public class StoreDomainPolicy {
     private Set<String> configuredDomains() {
         Set<String> all = new TreeSet<>(existingBrandsOnlyDomains);
         all.addAll(identityPendingDomains);
+        all.addAll(referenceIdentityDomains);
         return all;
     }
 

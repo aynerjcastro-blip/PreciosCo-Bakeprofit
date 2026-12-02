@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import StoreLogo from '@/pages/StoreLogo';
-import { CartIcon, FaceIcon, GearIcon, PillIcon } from '@/components/ui/icons/Sectoricons';
+import { CartIcon, FaceIcon, CarIcon, PillIcon } from '@/components/ui/icons/Sectoricons';
 import { TagIcon } from '@/components/admin/AdminIcons';
 import styles from './CatalogVisuals.module.css';
 import ImageLightbox from './ImageLightbox';
@@ -80,7 +80,7 @@ export function SectionIcon({ name, size = 'md' }) {
     const key = normalize(name);
     const Icon = key.includes('drog') ? PillIcon
         : key.includes('facial') ? FaceIcon
-            : key.includes('repuesto') ? GearIcon
+            : key.includes('repuesto') ? CarIcon
                 : key.includes('super') ? CartIcon
                     : null;
     return (

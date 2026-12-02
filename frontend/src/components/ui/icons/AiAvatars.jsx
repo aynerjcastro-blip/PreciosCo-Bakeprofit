@@ -41,6 +41,21 @@ export function DrogueriaAvatar() {
     );
 }
 
+// Mismo carro de Sectoricons (repuestos) pero como avatar circular
+export function RepuestosAvatar() {
+    return (
+        <svg {...common}>
+            <circle cx="32" cy="32" r="30" fill="var(--color-primary)" opacity="0.12" />
+            <g transform="translate(12,10) scale(0.625)">
+                <path d="M10 44H6v-9l8-3 8-10h20l10 10 6 2v10h-4" {...stroke} strokeWidth="5" />
+                <path d="M22 44h20M20 32h32M32 22v10" {...stroke} strokeWidth="5" />
+                <circle cx="16" cy="44" r="6" fill="var(--color-primary)" />
+                <circle cx="48" cy="44" r="6" fill="var(--color-primary)" />
+            </g>
+        </svg>
+    );
+}
+
 export function CuidadoAvatar() {
     return (
         <svg {...common}>

@@ -1,14 +1,14 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styles from './Explore.module.css';
-import { useExplore } from '@/hooks/useExplore';
+import { useExplore, sectionOfStore } from '@/hooks/useExplore';
 import ProductImage from './ProductImage';
 import StoreLogo from './StoreLogo';
 import {
     CartIcon,
     PillIcon,
     FaceIcon,
-    GearIcon,
+    CarIcon,
 } from '@/components/ui/icons/Sectoricons.jsx';
 
 /*
@@ -18,19 +18,27 @@ import {
  * Cuatro bloques:
  *   1. Hero Carousel — una diapositiva por sección
  *   2. Buscador + secciones como pills
- *   3. "En las tiendas hoy" — productos agrupados por tienda con tabs
+ *   3. "En las tiendas hoy" — productos agrupados por tienda (de todas las secciones) con tabs
  *   4. "Donde más ahorras hoy" — cross-sección con tabs de filtro
+ *   5. "Por sección" — carrusel por sección
  *
- * Toda cifra sale del backend: si falla, el bloque se oculta.
+ * Toda cifra sale del backend: si falla, el bloque se oculta. Una sección sin productos en
+ * varias tiendas (sin ahorro que calcular) muestra sus productos con su precio, sin inventar ahorro.
+ * Los nombres de tienda del carrusel salen de las tiendas activas, no se escriben a mano.
  */
 
+const listFormat = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
+
 const money = (v) => `$${Number(v).toLocaleString('es-CO')}`;
+
+// savingsPct llega como fracción (0.25 = 25 %): (precio más alto - más bajo) / precio más alto
+const percent = (fraction) => Math.round(Number(fraction) * 100);
 
 const SECTION_ICONS = {
     supermercados: CartIcon,
     droguerias: PillIcon,
     'cuidado-facial': FaceIcon,
-    repuestos: GearIcon,
+    repuestos: CarIcon,
 };
 
 /* ───── Datos de las diapositivas del Hero (uno por sección) ───── */
@@ -40,7 +48,7 @@ const HERO_SLIDES = [
         badge: 'Mercado y hogar',
         titleLine1: 'Tu mercado,',
         titleAccent: 'al mejor precio',
-        description: 'Arroz, aceite, leche, aseo — el mismo producto en D1, Éxito, Olímpica y Jumbo. Compara al instante.',
+        description: 'Arroz, aceite, leche y aseo del hogar: el mismo producto en varias tiendas. Compara al instante.',
         cta: 'Comparar supermercados',
     },
     {
@@ -48,7 +56,7 @@ const HERO_SLIDES = [
         badge: 'Salud y bienestar',
         titleLine1: 'Salud',
         titleAccent: 'sin pagar de más',
-        description: 'Medicamentos y cuidado personal entre Farmatodo, La Rebaja y más. El mismo producto, distinto precio.',
+        description: 'Medicamentos de venta libre y cuidado personal. El mismo producto, distinto precio.',
         cta: 'Comparar droguerías',
     },
     {
@@ -64,7 +72,7 @@ const HERO_SLIDES = [
         badge: 'Automotriz',
         titleLine1: 'Repuestos',
         titleAccent: 'al precio justo',
-        description: 'Busca por referencia del fabricante y compara entre distribuidores autorizados.',
+        description: 'Busca la pieza por su nombre o por la referencia del fabricante y compara su precio entre tiendas de repuestos.',
         cta: 'Comparar repuestos',
     },
 ];
@@ -73,7 +81,7 @@ const HERO_SLIDES = [
 const CAROUSEL_INTERVAL = 6000;
 
 /* ═══════════════════════ HERO CAROUSEL ═══════════════════════ */
-function HeroCarousel({ sections, savingsBySection }) {
+function HeroCarousel({ sections, savingsBySection, fallbackBySection, storeNamesBySlug }) {
     const [current, setCurrent] = useState(0);
     const timerRef = useRef(null);
 
@@ -113,8 +121,9 @@ function HeroCarousel({ sections, savingsBySection }) {
     // Productos destacados de esta sección para el visual
     const matchSection = sections.find((s) => s.slug === slide.slug);
     const slideProducts = matchSection
-        ? (savingsBySection.get(matchSection.id) ?? []).slice(0, 4)
+        ? (savingsBySection.get(matchSection.id) ?? fallbackBySection.get(matchSection.id) ?? []).slice(0, 4)
         : [];
+    const storeNames = storeNamesBySlug.get(slide.slug) ?? [];
 
     return (
         <section
@@ -136,6 +145,9 @@ function HeroCarousel({ sections, savingsBySection }) {
                     </h1>
 
                     <p className={styles.carouselDesc}>{slide.description}</p>
+                    {storeNames.length > 0 && (
+                        <p className={styles.carouselStores}>En {listFormat.format(storeNames)}.</p>
+                    )}
 
                     <Link
                         to={`/secciones/${slide.slug}`}
@@ -158,6 +170,7 @@ function HeroCarousel({ sections, savingsBySection }) {
                                         src={p.imageUrl}
                                         alt={p.name}
                                         className={styles.carouselProductImg}
+                                        thumb={240}
                                     />
                                 </div>
                             ))}
@@ -219,6 +232,7 @@ function SavingsCard({ product, onZoom }) {
                     src={product.imageUrl}
                     alt={product.name}
                     className={styles.savingsCardImage}
+                    thumb={160}
                 />
             </button>
 
@@ -234,7 +248,7 @@ function SavingsCard({ product, onZoom }) {
                     <span className={styles.priceMin}>{money(product.minPrice)}</span>
                     {saving > 0 && (
                         <span className={styles.priceDiff}>
-                            Ahorras {money(saving)} ({product.savingsPct}%)
+                            Ahorras {money(saving)} ({percent(product.savingsPct)}%)
                         </span>
                     )}
                 </div>
@@ -261,6 +275,7 @@ function StoreProductCard({ product, onZoom }) {
                     src={product.imageUrl}
                     alt={product.name}
                     className={styles.storeProductImage}
+                    thumb={300}
                 />
             </button>
 
@@ -285,7 +300,10 @@ function StoreProductCard({ product, onZoom }) {
 
 /* ═══════════════ FILA DE TIENDA ═══════════════ */
 function StoreRow({ group, onZoom }) {
-    const { store, products } = group;
+    const { store, section, products } = group;
+    const allOfStore = section
+        ? `/buscar?sector=${section.slug}&tienda=${store.id}`
+        : '/buscar';
 
     return (
         <div className={styles.storeRow}>
@@ -294,10 +312,11 @@ function StoreRow({ group, onZoom }) {
                     <StoreLogo name={store.name} size="md" decorative={false} />
                     <div>
                         <h3 className={styles.storeRowName}>{store.name}</h3>
-                        <span className={styles.storeRowCategory}>{store.category}</span>
+                        <span className={styles.storeRowCategory}>{section?.title ?? store.category}</span>
                     </div>
                 </div>
-                <Link to="/buscar" className={styles.storeRowLink}>
+                <Link to={allOfStore} className={styles.storeRowLink}
+                    aria-label={`Ver todos los productos de ${store.name}`}>
                     Ver todo →
                 </Link>
             </div>
@@ -345,6 +364,7 @@ function SectionRow({ section, products, onZoom }) {
                                 src={product.imageUrl}
                                 alt={product.name}
                                 className={styles.scrollCardImage}
+                                thumb={240}
                             />
                         </button>
 
@@ -357,9 +377,9 @@ function SectionRow({ section, products, onZoom }) {
 
                         <span className={styles.scrollCardPrice}>{money(product.minPrice)}</span>
 
-                        {product.savingsPct > 0 && (
+                        {percent(product.savingsPct) > 0 && (
                             <span className={styles.scrollCardSaving}>
-                                -{product.savingsPct}%
+                                -{percent(product.savingsPct)}%
                             </span>
                         )}
                     </div>
@@ -373,7 +393,7 @@ function SectionRow({ section, products, onZoom }) {
 export default function Explore() {
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
-    const { status, sections, allSavings, savingsBySection, storeGroups } = useExplore();
+    const { status, sections, allSavings, savingsBySection, fallbackBySection, storeGroups, stores } = useExplore();
 
     // Tab activo de ahorro: null = "Todo", o un sectionId
     const [activeTab, setActiveTab] = useState(null);
@@ -405,22 +425,40 @@ export default function Explore() {
     const filteredSavings = activeTab === null
         ? allSavings
         : allSavings.filter((p) => p.sectionId === activeTab);
+    // Sección sin productos en varias tiendas: se muestran sus productos, sin ahorro
+    const savingsFallback = activeTab !== null && filteredSavings.length === 0
+        ? fallbackBySection.get(activeTab) ?? []
+        : [];
+
+    // Nombres de las tiendas activas de cada sección, para el carrusel
+    const storeNamesBySlug = new Map();
+    for (const store of stores) {
+        const section = sectionOfStore(store, sections);
+        if (!section) continue;
+        if (!storeNamesBySlug.has(section.slug)) storeNamesBySlug.set(section.slug, []);
+        storeNamesBySlug.get(section.slug).push(store.name);
+    }
 
     // Secciones activas (con productos)
     const activeSections = sections.filter((s) => s.available);
 
-    // Tiendas filtradas por tab de sección
+    // Tiendas filtradas por tab de sección (slug de la sección)
     const filteredStoreGroups = storeTab === null
         ? storeGroups
-        : storeGroups.filter((g) => g.store.category === storeTab);
+        : storeGroups.filter((g) => g.section?.slug === storeTab);
 
-    // Categorías únicas para los tabs de tienda
-    const storeCategories = [...new Set(storeGroups.map((g) => g.store.category))];
+    // Secciones con tiendas, en el orden de las secciones, para los tabs de tienda
+    const storeSections = sections.filter((s) => storeGroups.some((g) => g.section?.slug === s.slug));
 
     return (
         <div className={styles.page}>
             {/* ═══════════ HERO CAROUSEL ═══════════ */}
-            <HeroCarousel sections={activeSections} savingsBySection={savingsBySection} />
+            <HeroCarousel
+                sections={activeSections}
+                savingsBySection={savingsBySection}
+                fallbackBySection={fallbackBySection}
+                storeNamesBySlug={storeNamesBySlug}
+            />
 
             {/* ═══════════ BUSCADOR ═══════════ */}
             <section className={styles.searchSection}>
@@ -434,7 +472,7 @@ export default function Explore() {
                     </span>
                     <input
                         type="search"
-                        placeholder="Busca arroz, shampoo, crema facial..."
+                        placeholder="Busca un producto..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className={styles.searchInput}
@@ -484,7 +522,7 @@ export default function Explore() {
                     </div>
 
                     {/* Tabs de filtro por sección/categoría */}
-                    {storeCategories.length > 1 && (
+                    {storeSections.length > 1 && (
                         <div className={styles.tabs} role="tablist" aria-label="Filtrar por sección">
                             <button
                                 role="tab"
@@ -494,15 +532,15 @@ export default function Explore() {
                             >
                                 Todo
                             </button>
-                            {storeCategories.map((cat) => (
+                            {storeSections.map((s) => (
                                 <button
-                                    key={cat}
+                                    key={s.slug}
                                     role="tab"
-                                    aria-selected={storeTab === cat}
-                                    className={`${styles.tab} ${storeTab === cat ? styles.tabActive : ''}`}
-                                    onClick={() => setStoreTab(cat)}
+                                    aria-selected={storeTab === s.slug}
+                                    className={`${styles.tab} ${storeTab === s.slug ? styles.tabActive : ''}`}
+                                    onClick={() => setStoreTab(s.slug)}
                                 >
-                                    {cat}
+                                    {s.title}
                                 </button>
                             ))}
                         </div>
@@ -520,7 +558,7 @@ export default function Explore() {
             )}
 
             {/* ═══════════ DONDE MÁS AHORRAS HOY ═══════════ */}
-            {allSavings.length > 0 && (
+            {(allSavings.length > 0 || fallbackBySection.size > 0) && (
                 <section className={styles.savingsSection} aria-labelledby="savings-title">
                     <div className={styles.savingsHead}>
                         <h2 id="savings-title" className={styles.sectionTitle}>
@@ -559,7 +597,21 @@ export default function Explore() {
                         ))}
                     </div>
 
-                    {filteredSavings.length === 0 && (
+                    {savingsFallback.length > 0 && (
+                        <>
+                            <p className={styles.empty}>
+                                Aún no hay productos de esta sección en varias tiendas para calcular el ahorro.
+                                Estos son algunos de sus productos y su precio.
+                            </p>
+                            <div className={styles.savingsGrid}>
+                                {savingsFallback.slice(0, 12).map((product) => (
+                                    <SavingsCard key={product.id} product={product} onZoom={openLightbox} />
+                                ))}
+                            </div>
+                        </>
+                    )}
+
+                    {filteredSavings.length === 0 && savingsFallback.length === 0 && (
                         <p className={styles.empty}>No hay productos con ahorro en esta sección.</p>
                     )}
                 </section>
@@ -572,14 +624,14 @@ export default function Explore() {
                         Por sección
                     </h2>
                     <p className={styles.bySectionHint}>
-                        Productos con mayor ahorro en cada sección.
+                        Productos con mayor ahorro en cada sección; donde aún no hay comparación, sus productos.
                     </p>
 
                     {activeSections.map((s) => (
                         <SectionRow
                             key={s.slug}
                             section={s}
-                            products={savingsBySection.get(s.id) ?? []}
+                            products={savingsBySection.get(s.id) ?? fallbackBySection.get(s.id) ?? []}
                             onZoom={openLightbox}
                         />
                     ))}

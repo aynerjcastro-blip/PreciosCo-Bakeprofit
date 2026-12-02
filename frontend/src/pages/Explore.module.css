@@ -1065,3 +1065,18 @@
         height: 100px;
     }
 }
+/* Tiendas reales de la sección en el carrusel */
+.carouselStores {
+    margin: -12px 0 24px;
+    max-width: 420px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* Flechas del carrusel en pantallas angostas: tapaban el texto; quedan los puntos */
+@media (max-width: 600px) {
+    .carouselArrow {
+        display: none;
+    }
+}

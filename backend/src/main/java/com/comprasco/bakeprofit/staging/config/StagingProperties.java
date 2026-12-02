@@ -17,6 +17,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param unclassifiedRetention      antigüedad a partir de la cual se borran las UNCLASSIFIED
  * @param existingBrandsOnlyDomains  dominios (categorías raíz) donde solo se emparejan marcas existentes
  * @param identityPendingDomains     dominios cuyos productos aún no se pueden identificar (sin referencia del fabricante)
+ * @param referenceIdentityDomains   dominios que se identifican por marca + referencia del fabricante (repuestos)
  */
 @ConfigurationProperties(prefix = "preciosco.staging")
 public record StagingProperties(
@@ -25,7 +26,8 @@ public record StagingProperties(
     Duration processedRetention,
     Duration unclassifiedRetention,
     List<String> existingBrandsOnlyDomains,
-    List<String> identityPendingDomains
+    List<String> identityPendingDomains,
+    List<String> referenceIdentityDomains
 ) {
 
     private static final String POSITIVE_BATCH_MESSAGE =
@@ -42,6 +44,7 @@ public record StagingProperties(
         requirePositive(unclassifiedRetention, "unclassified-retention");
         existingBrandsOnlyDomains = List.copyOf(Objects.requireNonNullElse(existingBrandsOnlyDomains, List.of()));
         identityPendingDomains = List.copyOf(Objects.requireNonNullElse(identityPendingDomains, List.of()));
+        referenceIdentityDomains = List.copyOf(Objects.requireNonNullElse(referenceIdentityDomains, List.of()));
     }
 
     private static void requirePositive(Duration retention, String propertyName) {

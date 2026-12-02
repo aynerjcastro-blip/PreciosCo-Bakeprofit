@@ -51,7 +51,8 @@ class OfferProductResolverTest {
     @BeforeEach
     void setUp() {
         resolver = new OfferProductResolver(productRepository, brandRepository, brandService,
-                StagingFixtures.domainPolicy(), sizeConflictCheck, org.mockito.Mockito.mock(com.comprasco.bakeprofit.staging.identity.SecondaryIdentityResolver.class));
+                StagingFixtures.domainPolicy(), sizeConflictCheck, org.mockito.Mockito.mock(com.comprasco.bakeprofit.staging.identity.SecondaryIdentityResolver.class),
+                org.mockito.Mockito.mock(com.comprasco.bakeprofit.staging.repository.StoreProductLinkRepository.class));
         lenient().when(sizeConflictCheck.check(any(), any())).thenReturn(Optional.empty());
     }
 

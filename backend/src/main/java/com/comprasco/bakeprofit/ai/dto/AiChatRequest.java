@@ -11,8 +11,8 @@ import jakarta.validation.constraints.Size;
 /**
  * Petición de chat del frontend.
  *
- * @param section slug de la sección: "supermercados", "droguerias" o
- *                "cuidado-facial". Obligatorio en {@code /chat}; se ignora en
+ * @param section slug de la sección: "supermercados", "droguerias",
+ *                "cuidado-facial" o "repuestos". Obligatorio en {@code /chat}; se ignora en
  *                {@code /supermercados/cotizar}.
  * @param message texto que escribió el usuario
  * @param history turnos anteriores de la conversación (el frontend envía solo
@@ -20,7 +20,7 @@ import jakarta.validation.constraints.Size;
  */
 public record AiChatRequest(
 
-        @Pattern(regexp = "supermercados|droguerias|cuidado-facial", message = "Sección desconocida") String section,
+        @Pattern(regexp = "supermercados|droguerias|cuidado-facial|repuestos", message = "Sección desconocida") String section,
 
         @NotBlank(message = "El mensaje no puede estar vacío") String message,
 

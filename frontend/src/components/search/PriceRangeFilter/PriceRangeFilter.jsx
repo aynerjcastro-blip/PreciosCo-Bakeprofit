@@ -1,22 +1,11 @@
 import { useState } from 'react';
 import styles from './PriceRangeFilter.module.css';
+import { pricePresetsFor } from './pricePresets';
 
 const NEGATIVE_MESSAGE = 'El precio no puede ser negativo.';
 const INVERTED_MESSAGE = 'El precio mínimo no puede ser mayor que el máximo.';
 
-const formatCop = (value) => `$${Number(value).toLocaleString('es-CO')}`;
-
-/**
- * Rangos rápidos. Son un atajo para llenar mínimo y máximo, no otra regla: los límites son
- * inclusivos, así que un precio igual a un corte entra en los dos rangos vecinos.
- * Los cortes son los de un supermercado; se ajustan aquí cuando el catálogo cambie de escala.
- * min o max vacío = sin ese límite (mismas cadenas que viajan en la URL).
- */
-const PRICE_PRESETS = [
-    { id: 'hasta-10', label: `Hasta ${formatCop(10000)}`, min: '', max: '10000' },
-    { id: '10-a-30', label: `${formatCop(10000)} a ${formatCop(30000)}`, min: '10000', max: '30000' },
-    { id: 'mas-de-30', label: `Más de ${formatCop(30000)}`, min: '30000', max: '' },
-];
+// Los rangos rápidos dependen de la sección: ver pricePresets.js
 
 /**
  * Devuelve el error del rango o '' si es válido. Es la misma regla del backend (400);
@@ -46,10 +35,11 @@ function rangeError(min, max) {
  * botón o con Enter, para no buscar con cada tecla ni con números a medio escribir ("1"
  * mientras se escribe "15000"). Los límites son inclusivos y se puede dejar cualquiera vacío.
  *
- * @param {{min: string, max: string, onApply: (min: string, max: string) => void}} props
- *        min y max son los valores aplicados, tal como están en la URL ('' si no hay)
+ * @param {{min: string, max: string, onApply: (min: string, max: string) => void, presets?: Array}} props
+ *        min y max son los valores aplicados, tal como están en la URL ('' si no hay);
+ *        presets son los rangos rápidos de la sección (por defecto, los de supermercado)
  */
-export default function PriceRangeFilter({ min, max, onApply }) {
+export default function PriceRangeFilter({ min, max, onApply, presets = pricePresetsFor(null) }) {
     const [draftMin, setDraftMin] = useState(min);
     const [draftMax, setDraftMax] = useState(max);
     const [error, setError] = useState('');
@@ -87,7 +77,7 @@ export default function PriceRangeFilter({ min, max, onApply }) {
             <span className={styles['price-range__label']} id="price-range-label">Precio</span>
 
             <ul className={styles['price-range__presets']} aria-labelledby="price-range-label">
-                {PRICE_PRESETS.map((preset) => {
+                {presets.map((preset) => {
                     const active = preset.min === min && preset.max === max;
                     return (
                         <li key={preset.id}>

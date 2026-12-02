@@ -124,6 +124,23 @@ public class Product {
         return product;
     }
 
+    /**
+     * Repuesto creado por el procesador (ADR-01): sin EAN ni contenido neto. Con referencia del
+     * fabricante es identidad global (exige marca, CHECK chk_products_ref_brand); sin ella es un
+     * producto de una sola tienda, enlazado por el código de esa tienda (store_product_links).
+     */
+    public static Product withReference(String name, Category category, Brand brand, String manufacturerRef) {
+        if (manufacturerRef != null && brand == null) {
+            throw new IllegalArgumentException("Una referencia del fabricante exige marca");
+        }
+        Product product = new Product();
+        product.name = TextLimits.truncate(name, NAME_MAX_LENGTH);
+        product.category = category;
+        product.brand = brand;
+        product.manufacturerRef = manufacturerRef;
+        return product;
+    }
+
     /** Mismo contenido neto (como número, 1000 = 1000.00) y misma unidad base. */
     public boolean hasSize(BigDecimal content, UnitBase unit) {
         return netContent != null

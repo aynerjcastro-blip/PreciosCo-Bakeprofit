@@ -8,15 +8,17 @@ import StoreLogo from './StoreLogo';
 import Icon from './Icon';
 import { useSections } from '@/hooks/useSection';
 import { useHomeShowcase } from '@/hooks/useHomeShowCase';
+import { sectionKey } from '@/config/section';
 
 /*
  * Página de inicio (RF50, HT-15).
  *
  * REGLA DE ESTA PÁGINA: toda cifra, tienda, producto, imagen o precio que se muestra sale del
  * backend. Si un dato falla o no existe, su bloque se oculta; nunca se rellena con un valor
- * inventado. Los textos fijos solo describen funciones que existen HOY (por eso no hay IA, que
- * es de la Fase 4, ni testimonios). Los textos que dependen de la cobertura (tiendas, secciones)
- * se arman con los datos, así no quedan desactualizados cuando entren nuevas tiendas.
+ * inventado. Los textos fijos solo describen funciones que existen HOY (sin testimonios). Los
+ * textos que dependen de la cobertura (secciones, tiendas) se arman con los datos, así no quedan
+ * desactualizados cuando entra una sección o una tienda nueva. La página habla de TODAS las
+ * secciones: supermercados, droguerías, cuidado facial y repuestos.
  */
 
 const money = (value) => `$${Number(value).toLocaleString('es-CO')}`;
@@ -36,7 +38,11 @@ const TRUST = [
 const FEATURES = [
     {
         icon: 'search', title: 'Un buscador para todas las tiendas', to: '/buscar', cta: 'Buscar productos',
-        text: 'Busca por nombre, marca o categoría y filtra por tienda y rango de precio. Los resultados llegan ordenados por la mayor diferencia entre tiendas.'
+        text: 'Busca por nombre, marca o categoría, o por la referencia del fabricante en repuestos, y filtra por tienda y rango de precio. Los resultados llegan ordenados por la mayor diferencia entre tiendas.'
+    },
+    {
+        icon: 'chat', title: 'Un asistente de IA por sección', to: '/mi-plan', cta: 'Ver mis consultas',
+        text: 'Cotiza tu mercado o pide una receta, encuentra productos de droguería de venta libre, arma una rutina para tu tipo de piel o busca el repuesto de tu carro. Responde con los precios del catálogo.'
     },
     {
         icon: 'bell', title: 'Avisos cuando baja el precio', to: '/seguidos', cta: 'Ver mis seguidos',
@@ -57,6 +63,28 @@ const STEPS = [
     { title: 'Sigue y recibe avisos', text: 'Sigue tus productos y fija un precio objetivo. Cuando baje, lo verás en tus avisos.' },
     { title: 'Compra donde más ahorras', text: 'Abre la página de la tienda más barata desde la comparación y confirma el precio antes de pagar.' },
 ];
+
+/** Ejemplos del buscador: uno por sección, para que se vea que no es solo de supermercado. */
+const SEARCH_PLACEHOLDER = 'Ej. arroz, acetaminofén, protector solar, pastillas de freno...';
+
+/** "supermercados, droguerías y repuestos": las secciones con productos, en minúscula. */
+function liveSectionsText(sections) {
+    const live = sections.filter((s) => s.available).map((s) => s.title.toLowerCase());
+    return live.length > 0 ? listFormat.format(live) : '';
+}
+
+/** Tiendas agrupadas por sección (store.category es el nombre de la categoría raíz). */
+function storesBySection(stores, sections) {
+    const groups = sections
+        .map((section) => ({
+            section,
+            stores: stores.filter((store) => sectionKey(store.category ?? '') === sectionKey(section.rootName)),
+        }))
+        .filter((group) => group.stores.length > 0);
+    const grouped = new Set(groups.flatMap((g) => g.stores.map((s) => s.id)));
+    const rest = stores.filter((store) => !grouped.has(store.id));
+    return rest.length > 0 ? [...groups, { section: null, stores: rest }] : groups;
+}
 
 /** Respuesta sobre la cobertura: se arma con las secciones reales, no se escribe a mano. */
 function coverageAnswer(sections) {
@@ -119,7 +147,8 @@ export default function Home() {
         navigate(term ? `/buscar?q=${encodeURIComponent(term)}` : '/buscar');
     };
 
-    const storeNames = stores.map((s) => s.name);
+    const sectionsText = liveSectionsText(sections);
+    const storeGroups = storesBySection(stores, sections);
     const hasStats = stats && stats.totalProducts > 0;
 
     const faq = [
@@ -137,7 +166,15 @@ export default function Home() {
         },
         {
             q: '¿Los precios son definitivos?',
-            a: 'Son informativos y pueden cambiar: confirma siempre en la tienda. Verificamos el precio para Valledupar en las tiendas que lo permiten; D1 no vende en línea en Valledupar, así que usamos su precio nacional.'
+            a: 'Son informativos y pueden cambiar: confirma siempre en la tienda. En supermercados verificamos el precio para Valledupar en las tiendas que lo permiten; D1 no vende en línea en Valledupar, así que usamos su precio nacional.'
+        },
+        {
+            q: '¿Cómo comparan los repuestos?',
+            a: 'Por la marca y la referencia del fabricante: si dos tiendas venden la misma referencia, ves los dos precios. Puedes buscar escribiendo la referencia. No verificamos la compatibilidad con tu vehículo: confírmala con el manual, el fabricante o la tienda antes de comprar.'
+        },
+        {
+            q: '¿Qué hacen los asistentes de IA?',
+            a: 'Hay uno por sección y responden con los productos y precios del catálogo. En droguería solo consideran productos de venta libre y no reemplazan al médico; en cuidado facial no reemplazan al dermatólogo. Necesitas una cuenta y usan las consultas de tu plan.'
         },
         { q: '¿Qué cobertura tiene hoy?', a: coverageAnswer(sections) },
     ];
@@ -151,15 +188,15 @@ export default function Home() {
                         Ahorra en cada compra antes de pagar
                     </h1>
                     <p className={styles.lead}>
-                        {storeNames.length > 0
-                            ? `Compara los precios de ${listFormat.format(storeNames)} y compra donde más ahorras.`
+                        {sectionsText
+                            ? `Compara precios de ${sectionsText}${stats?.totalStores > 1 ? ` entre ${stats.totalStores} tiendas` : ''} y compra donde más ahorras.`
                             : 'Compara los precios entre tiendas y compra donde más ahorras.'}
                     </p>
 
                     <form className={styles.search} onSubmit={handleSearch} role="search">
                         <input
                             type="search"
-                            placeholder="Ej. Arroz, leche, aceite..."
+                            placeholder={SEARCH_PLACEHOLDER}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             className={styles.searchInput}
@@ -213,16 +250,26 @@ export default function Home() {
                             )}
                         </dl>
 
-                        {stores.length > 0 && (
+                        {storeGroups.length > 0 && (
                             <>
-                                <ul className={styles.storeStrip} aria-label="Tiendas que comparamos">
-                                    {stores.map((store) => (
-                                        <li key={store.id}>
-                                            <StoreLogo name={store.name} size="lg" />
-                                            <span>{store.name}</span>
-                                        </li>
-                                    ))}
-                                </ul>
+                                {storeGroups.map(({ section, stores: groupStores }) => {
+                                    const title = section?.title ?? 'Otras tiendas';
+                                    return (
+                                        <div key={section?.slug ?? 'otras'} className={styles.storeGroup}>
+                                            <h3 className={styles.storeGroupTitle}>
+                                                {section ? <Link to={`/secciones/${section.slug}`}>{title}</Link> : title}
+                                            </h3>
+                                            <ul className={styles.storeStrip} aria-label={`Tiendas de ${title.toLowerCase()}`}>
+                                                {groupStores.map((store) => (
+                                                    <li key={store.id}>
+                                                        <StoreLogo name={store.name} size="lg" />
+                                                        <span>{store.name}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    );
+                                })}
                                 <p className={styles.legal}>
                                     Los logos son marcas registradas de sus titulares. PreciosCo no está afiliada a estas tiendas.
                                 </p>

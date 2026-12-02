@@ -56,16 +56,14 @@ export function FaceIcon() {
     );
 }
 
-export function GearIcon() {
+// Carro de perfil: repuestos de automóvil. Ruedas naranja, como las del carrito de supermercados.
+export function CarIcon() {
     return (
         <svg {...common}>
-            <circle cx="28" cy="34" r="8" {...stroke} />
-            <path
-                d="M28 12v6M28 50v6M10 34h6M40 34h6M15.3 21.3l4.2 4.2M36.5 42.5l4.2 4.2M15.3 46.7l4.2-4.2M36.5 25.5l4.2-4.2"
-                {...stroke}
-            />
-            <path d="M44 14l10 10-4 4-10-10z" fill="var(--color-primary)" />
-            <path d="M50 28L38 40" stroke="var(--color-primary)" strokeWidth="5" strokeLinecap="round" />
+            <path d="M10 44H6v-9l8-3 8-10h20l10 10 6 2v10h-4" {...stroke} />
+            <path d="M22 44h20M20 32h32M32 22v10" {...stroke} />
+            <circle cx="16" cy="44" r="6" fill="var(--color-primary)" />
+            <circle cx="48" cy="44" r="6" fill="var(--color-primary)" />
         </svg>
     );
 }

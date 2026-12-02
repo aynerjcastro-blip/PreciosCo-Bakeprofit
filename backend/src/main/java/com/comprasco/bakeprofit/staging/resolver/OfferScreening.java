@@ -41,6 +41,8 @@ public class OfferScreening {
     static final String INVALID_CATEGORY_REASON =
             "La categoría '%s' del objetivo de búsqueda no es una categoría hoja activa";
     static final String PENDING_IDENTITY_REASON = "identidad por referencia pendiente (Sprint 3)";
+    static final String NO_REFERENCE_REASON =
+            "Repuesto sin referencia del fabricante ni código de la tienda: no hay identidad (ADR-01)";
     private static final String OPEN_LIMIT = "sin límite";
 
     private final StoreDomainPolicy domainPolicy;
@@ -58,9 +60,18 @@ public class OfferScreening {
         this.links = links;
     }
 
-    /** Oferta que pasó los filtros, con el EAN ya normalizado y la unidad ya interpretada. */
+    /**
+     * Oferta que pasó los filtros, con el EAN ya normalizado y la unidad ya interpretada. En repuestos
+     * no hay EAN ni tamaño: {@code reference} trae su identidad y el producto lo resuelve
+     * {@link OfferProductResolver}.
+     */
     public record Accepted(String gtin, UnitBase unitBase, BigDecimal netContent,
-                           Product linkedProduct, BigDecimal price) {
+                           Product linkedProduct, BigDecimal price, ReferenceIdentity reference) {
+
+        public Accepted(String gtin, UnitBase unitBase, BigDecimal netContent,
+                        Product linkedProduct, BigDecimal price) {
+            this(gtin, unitBase, netContent, linkedProduct, price, null);
+        }
     }
 
     /** Exactamente uno de los dos campos tiene valor. */
@@ -102,6 +113,9 @@ public class OfferScreening {
         if (categoryError.isPresent()) return Result.rejected(categoryError.get());
         Optional<String> identityError = pendingIdentity(offer);
         if (identityError.isPresent()) return Result.rejected(identityError.get());
+        if (domainPolicy.usesReferenceIdentity(offer.getStore())) {
+            return screenReference(offer);
+        }
         if (offer.usesSkuIdentity() && !secondaryIdentity.supports(offer)) {
             return Result.rejected("identidad por SKU no habilitada para esta tienda");
         }
@@ -142,6 +156,13 @@ public class OfferScreening {
             return Result.rejected(OUT_OF_TARGET_REASON.formatted(content.toPlainString(), unit,
                     target.getSearchTerm(), target.getUnitBase(), limit(target.getMinContent()), limit(target.getMaxContent())));
         return new Result(new Accepted(gtin, unit, content, null, offer.getPrice()), null);
+    }
+
+    /** Repuestos (ADR-01): sin EAN ni contenido neto; basta una referencia o código para identificarlo. */
+    private static Result screenReference(ScrapedOffer offer) {
+        ReferenceIdentity reference = ReferenceIdentity.of(offer);
+        if (reference == null) return Result.rejected(NO_REFERENCE_REASON);
+        return new Result(new Accepted(null, null, null, null, offer.getPrice(), reference), null);
     }
 
     private Result screenSecondaryIdentity(ScrapedOffer offer) {

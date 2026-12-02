@@ -10,6 +10,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import com.comprasco.bakeprofit.catalog.dto.ProductSearchCriteria;
 import com.comprasco.bakeprofit.catalog.entity.Product;
+import com.comprasco.bakeprofit.catalog.util.ManufacturerReference;
 import com.comprasco.bakeprofit.core.utils.SearchTerms;
 import com.comprasco.bakeprofit.price.entity.Price;
 import com.comprasco.bakeprofit.price.util.PriceRange;
@@ -53,7 +54,7 @@ public final class ProductSpecifications {
         List<Specification<Product>> conditions = new ArrayList<>();
         conditions.add(isActive());
         if (!criteria.words().isEmpty()) {
-            conditions.add(nameContainsAll(criteria.words()));
+            conditions.add(nameOrReference(criteria.words()));
         }
         if (criteria.categoryId() != null) {
             conditions.add(inCategory(criteria.categoryId()));
@@ -73,6 +74,23 @@ public final class ProductSpecifications {
 
     public static Specification<Product> inCategory(Long categoryId) {
         return (product, query, cb) -> cb.equal(product.get(CATEGORY).get(ID), categoryId);
+    }
+
+    /** Una referencia más corta encontraría piezas por casualidad ("A1", "12"). */
+    private static final int MIN_REFERENCE_LENGTH = 4;
+
+    /**
+     * El nombre contiene todas las palabras, o la referencia del fabricante es la que se escribió
+     * (HU-33): "0 986 494 525", "0986-494-525" y "0986494525" encuentran la misma pieza. La
+     * referencia se normaliza con la misma regla que la columna generada manufacturer_ref_norm.
+     */
+    public static Specification<Product> nameOrReference(List<String> words) {
+        Specification<Product> byName = ProductSpecifications.nameContainsAll(words);
+        String reference = ManufacturerReference.normalize(String.join("", words));
+        if (reference.length() < MIN_REFERENCE_LENGTH) {
+            return byName;
+        }
+        return byName.or((product, query, cb) -> cb.equal(product.get("manufacturerRefNorm"), reference));
     }
 
     /**

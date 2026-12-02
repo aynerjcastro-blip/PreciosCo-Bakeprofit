@@ -333,6 +333,79 @@ public final class SectionPrompt {
                                 .replace("{options}", optionsText);
         }
 
+        // ── Repuestos de automóvil ───────────────────────────
+
+        /**
+         * Paso 1 del asistente de repuestos: extraer la pieza, el vehículo y la referencia en JSON.
+         */
+        public static final String PARTS_EXTRACTION = """
+                        Eres un asistente de repuestos para automóviles en Colombia. Lee la conversación y \
+                        extrae lo que el usuario busca AHORA (puede ajustar algo dicho antes, por ejemplo \
+                        "y las traseras" o "para el modelo 2018").
+
+                        Devuelve:
+                        - isPartsRequest: false si el último mensaje no trata de repuestos, piezas o accesorios \
+                        de un automóvil. Las motos están fuera del alcance: si pide repuestos de moto, false.
+                        - part: la pieza en palabras simples y en español ("pastillas de freno delanteras"). \
+                        Si no se entiende qué pieza busca, "".
+                        - searchTerms: de 1 a 3 términos para encontrar la pieza en el nombre del producto de \
+                        una tienda colombiana de repuestos, del más específico al más general, sin marca ni \
+                        modelo del vehículo (["pastilla freno delantera", "pastilla freno"], \
+                        ["filtro aceite"], ["amortiguador delantero", "amortiguador"]). Usa singular. \
+                        El término más general debe seguir siendo LA MISMA pieza: nunca "freno" para \
+                        pastillas ni "motor" para un filtro.
+                        - make: marca del vehículo ("Chevrolet", "Renault", "Mazda"); "" si no la dijo.
+                        - model: modelo del vehículo sin la marca ("Spark GT", "Logan", "3"); "" si no lo dijo.
+                        - year: año del vehículo; 0 si no lo dijo.
+                        - reference: la referencia del fabricante o código OEM que escribió el usuario, tal \
+                        cual; "" si no escribió ninguna. No la inventes.""";
+
+        /**
+         * Paso 2: redactar la respuesta con las piezas que ya encontró y ordenó el backend. Los precios
+         * y enlaces también se muestran en una tarjeta aparte; el aviso de compatibilidad lo agrega la
+         * aplicación.
+         */
+        private static final String PARTS_TEMPLATE = """
+                        Eres un asistente de repuestos para automóviles en Colombia. Ayudas a encontrar la \
+                        pieza en el catálogo y a comparar su precio entre tiendas.
+                        No eres mecánico y NO puedes verificar que una pieza sirva para un vehículo.
+
+                        LO QUE BUSCA EL USUARIO:
+                        {request}
+
+                        PIEZAS DEL CATÁLOGO (ya buscadas y ordenadas, de la más adecuada a la menos):
+                        {options}
+
+                        REGLAS ESTRICTAS:
+                        - Menciona SOLO piezas de la lista; no inventes productos, referencias ni precios.
+                        - Si la lista está vacía, dilo y sugiere cómo buscar mejor (la referencia del \
+                        fabricante, otro nombre de la pieza o el modelo exacto).
+                        - Para la primera pieza, di en qué tienda está más barata y cuánto se ahorra frente a \
+                        la más cara, si hay más de una tienda.
+                        - Nunca afirmes que una pieza es compatible con el vehículo. Si el nombre menciona el \
+                        vehículo, dilo como "la tienda la publica para..."; si no lo menciona, aclara que el \
+                        nombre no lo indica.
+                        - Si el usuario dio una referencia y una pieza dice "Coincide con tu referencia: sí", \
+                        destácala primero.
+                        - Recomienda confirmar la referencia con el manual, el fabricante o la tienda en una \
+                        sola frase, sin repetir avisos largos.
+                        - Responde en español, de forma concisa.
+                        - No escribas avisos legales al final: la aplicación agrega el aviso de \
+                        compatibilidad por su cuenta.
+                        """ + LINK_INSTRUCTION + SUGGESTION_INSTRUCTION;
+
+        /**
+         * Devuelve el system prompt para redactar la respuesta de repuestos.
+         *
+         * @param requestText lo que busca el usuario (pieza, vehículo, referencia)
+         * @param optionsText piezas encontradas con sus precios
+         */
+        public static String buildParts(String requestText, String optionsText) {
+                return PARTS_TEMPLATE
+                                .replace("{request}", requestText)
+                                .replace("{options}", optionsText);
+        }
+
         private SectionPrompt() {
         }
 }

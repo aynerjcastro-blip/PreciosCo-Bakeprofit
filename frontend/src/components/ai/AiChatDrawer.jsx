@@ -3,13 +3,14 @@ import { trimAiMessage } from '../../api/http';
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Link } from 'react-router-dom';
-import { streamAiMessage, streamAiRecipe, streamAiFacial, fetchAiQuota } from '../../api/ai';
+import { streamAiMessage, streamAiRecipe, streamAiFacial, streamAiParts, fetchAiQuota } from '../../api/ai';
 import s from '@/components/ai/AiChatDrawer.module.css';
 import planStyles from '../../pages/AccountPlan.module.css';
 import {
     SuperAvatar,
     DrogueriaAvatar,
     CuidadoAvatar,
+    RepuestosAvatar,
 } from '@/components/ui/icons/AiAvatars';
 import {
     AlertIcon,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/icons/ChatIcons';
 import RecipeCard from '@/components/ai/RecipeCard';
 import FacialCard from '@/components/ai/FacialCard';
+import PartsCard from '@/components/ai/PartsCard';
 
 /** Turnos de historial que se envían al backend (máx. permitido: 20). */
 const MAX_HISTORY_TURNS = 10;
@@ -46,6 +48,7 @@ const SECTION_CONFIG = {
     supermercados: { label: 'CanastaBot', sub: 'Supermercados', Icon: SuperAvatar, color: '#E8740C', recipes: true },
     droguerias: { label: 'FarmaBot', sub: 'Droguerías & Salud', Icon: DrogueriaAvatar, color: '#2E7D32' },
     'cuidado-facial': { label: 'GlowBot', sub: 'Facial & Belleza', Icon: CuidadoAvatar, color: '#7B1FA2' },
+    repuestos: { label: 'MotorBot', sub: 'Repuestos para carro', Icon: RepuestosAvatar, color: '#37474F' },
 };
 
 /** Chips de consultas sugeridas (welcome) */
@@ -66,6 +69,22 @@ const SUGGESTIONS = {
         'Piel seca y sensible',
         'Protector solar para piel mixta',
     ],
+    // Pieza + vehículo, o la referencia del fabricante
+    repuestos: [
+        'Pastillas de freno para Spark GT 2015',
+        'Filtro de aceite Renault Logan',
+        'Amortiguador delantero Mazda 3',
+    ],
+};
+
+/** Texto de bienvenida y de espera por sección (las que no aparecen usan el genérico). */
+const WELCOME_TEXT = {
+    'cuidado-facial': 'Cuéntame tu tipo de piel, qué quieres mejorar y tu presupuesto por producto.',
+    repuestos: 'Dime qué pieza buscas y para qué carro, o escribe la referencia del fabricante.',
+};
+const LOADING_TEXT = {
+    'cuidado-facial': 'Buscando productos para tu piel',
+    repuestos: 'Buscando repuestos en el catálogo',
 };
 
 /** Chips del modo receta (SCRUM-325) */
@@ -280,6 +299,7 @@ export default function AiChatDrawer({ section, onClose }) {
 
         const asRecipe = recipeMode;
         const isFacial = section === 'cuidado-facial';
+        const isParts = section === 'repuestos';
         const userMsg = { role: 'user', content: text, recipe: asRecipe || undefined };
         setMessages(prev => [...prev, userMsg]);
         setInput('');
@@ -311,11 +331,13 @@ export default function AiChatDrawer({ section, onClose }) {
                 ? await streamAiRecipe(payload, onChunk)
                 : isFacial
                     ? await streamAiFacial(payload, onChunk)
-                    : await streamAiMessage(payload, onChunk);
+                    : isParts
+                        ? await streamAiParts(payload, onChunk)
+                        : await streamAiMessage(payload, onChunk);
 
             const duration = Date.now() - start;
 
-            // Droguería (RN-33) y cuidado facial (RN-17): el backend agrega el aviso al final del
+            // Droguería (RN-33), cuidado facial (RN-17) y repuestos (DP-20): el backend agrega el aviso al final del
             // texto; se saca del texto y se muestra como bloque fijo para que no se pierda.
             const disclaimer = done?.disclaimer || undefined;
             const text = disclaimer ? removeDisclaimer(fullText, disclaimer) : fullText;
@@ -333,6 +355,8 @@ export default function AiChatDrawer({ section, onClose }) {
                     recipe: asRecipe && done?.ingredients ? done : undefined,
                     // Opciones de cuidado facial ya filtradas por presupuesto (HU-40)
                     facial: isFacial && done?.groups?.length ? done : undefined,
+                    // Repuestos encontrados con el precio de cada tienda
+                    parts: isParts && done?.options?.length ? done : undefined,
                     disclaimer,
                 },
             ]);
@@ -469,9 +493,7 @@ export default function AiChatDrawer({ section, onClose }) {
                                 ) : (
                                     <>¡Hola! Soy <strong>{cfg.label}</strong>, tu asistente
                                         de {cfg.sub.toLowerCase()}.{' '}
-                                        {section === 'cuidado-facial'
-                                            ? 'Cuéntame tu tipo de piel, qué quieres mejorar y tu presupuesto por producto.'
-                                            : '¿Qué producto necesitas cotizar?'}</>
+                                        {WELCOME_TEXT[section] ?? '¿Qué producto necesitas cotizar?'}</>
                                 )}
                             </p>
                             <div className={s.chips}>
@@ -508,6 +530,7 @@ export default function AiChatDrawer({ section, onClose }) {
                                     <ReactMarkdown components={MD_COMPONENTS}>{msg.content}</ReactMarkdown>
                                     {msg.recipe && <RecipeCard recipe={msg.recipe} />}
                                     {msg.facial && <FacialCard recommendation={msg.facial} />}
+                                    {msg.parts && <PartsCard result={msg.parts} />}
                                     {msg.disclaimer && (
                                         <p className={s.disclaimer} role="note">
                                             <ShieldIcon /> {msg.disclaimer}
@@ -540,9 +563,7 @@ export default function AiChatDrawer({ section, onClose }) {
                             <span className={s.loadingLabel}>
                                 {recipeMode
                                     ? 'Buscando ingredientes en el catálogo'
-                                    : section === 'cuidado-facial'
-                                        ? 'Buscando productos para tu piel'
-                                        : 'Pensando'}
+                                    : LOADING_TEXT[section] ?? 'Pensando'}
                             </span>
                             <span className={s.liveTimer}>
                                 {formatTime(elapsed)}

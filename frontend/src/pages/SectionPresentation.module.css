@@ -546,3 +546,106 @@
         justify-content: center;
     }
 }
+/* ---------- Aviso de la sección (salud, compatibilidad) ---------- */
+.sectionNotice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    max-width: 40rem;
+    margin: 0.25rem 0 0;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--border-color));
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--bg-surface));
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.sectionNotice svg {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+    color: var(--color-primary);
+}
+
+/* ---------- Búsqueda por referencia (repuestos) ---------- */
+.referenceSearch {
+    width: 100%;
+    max-width: 40rem;
+    margin-top: 0.5rem;
+}
+
+.referenceLabel {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.referenceRow {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.referenceInput {
+    flex: 1;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.referenceInput:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+.referenceButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.75rem 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--color-on-primary, #fff);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.referenceButton:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.referenceButton:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.referenceButton:focus-visible {
+    outline: 3px solid var(--focus-ring-color);
+    outline-offset: 3px;
+}
+
+.referenceHint {
+    margin: 0.4rem 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.popularHint {
+    margin: -0.5rem 0 1rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+    .referenceRow {
+        flex-direction: column;
+    }
+}
